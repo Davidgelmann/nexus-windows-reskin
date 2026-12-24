@@ -3,11 +3,11 @@
     Richtet Windhawk für den Glas-Look ein oder stellt den vorherigen Stand her.
 .DESCRIPTION
     Wird von nexus-reskin.ps1 mit Administratorrechten gestartet. Geladen werden nur
-    die Dateien aus windhawk\mods.json: Windhawk von GitHub und acht Mods von
-    mods.windhawk.net. Stimmt eine Prüfsumme (SHA-256) nicht, bricht das Skript ab.
+    die Dateien aus windhawk\mods.json: Windhawk von GitHub und zwölf Mods von
+    mods.windhawk.net. Ein eigener Mod liegt in windhawk\eigene bei. Stimmt eine Prüfsumme (SHA-256) nicht, bricht das Skript ab.
 
-    Richtet dieses Skript Windhawk neu ein, darf Windhawk nur in sechs Programme der
-    Windows-Oberfläche. Spiele und andere Programme bleiben unberührt. Ein schon
+    Richtet dieses Skript Windhawk neu ein, darf Windhawk nur in die Programme, die in
+    mods.json bei include stehen. Spiele, ihre Starter und Anti-Cheat-Programme bleiben unberührt. Ein schon
     vorhandenes Windhawk behält seine eigenen Einstellungen und Mods.
 #>
 [CmdletBinding()]
@@ -26,6 +26,7 @@ $LogFile = Join-Path $Root 'backup\windhawk.log'
 $Data = Join-Path $env:ProgramData 'Windhawk'
 $Engine = 'HKLM:\SOFTWARE\Windhawk\Engine'
 $Catalog = [IO.File]::ReadAllText((Join-Path $Root 'windhawk\mods.json')) | ConvertFrom-Json
+$Programs = @($Catalog.mods | ForEach-Object { $_.include -split '\|' } | Select-Object -Unique) -join '|'
 
 function Write-Log([string]$Text) {
     Write-Host "  - $Text"
@@ -41,12 +42,16 @@ function Get-WindhawkFolder {
     return $null
 }
 
+function Test-Hash([string]$File, [string]$Hash) {
+    if ((Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash -ne $Hash) {
+        Remove-Item -LiteralPath $File -Force
+        throw "Die Prüfsumme stimmt nicht: $(Split-Path -Leaf $File)"
+    }
+}
+
 function Get-Verified([string]$Url, [string]$Hash, [string]$Target) {
     Invoke-WebRequest -Uri $Url -OutFile $Target -UseBasicParsing
-    if ((Get-FileHash -LiteralPath $Target -Algorithm SHA256).Hash -ne $Hash) {
-        Remove-Item -LiteralPath $Target -Force
-        throw "Die Prüfsumme stimmt nicht: $Url"
-    }
+    Test-Hash $Target $Hash
 }
 
 function Read-Template([string]$File) {
@@ -99,11 +104,22 @@ function Get-ModSettings([string]$Id) {
 
 function Set-Limits {
     $null = New-ItemProperty "$Engine\Settings" 'Exclude' -Value '*' -PropertyType String -Force
-    $null = New-ItemProperty "$Engine\Settings" 'Include' -Value $Catalog.programs -PropertyType String -Force
+    $null = New-ItemProperty "$Engine\Settings" 'Include' -Value $Programs -PropertyType String -Force
 }
 
 function Install-Windhawk([string]$Temp) {
-    if (Get-WindhawkFolder) { Write-Log 'Windhawk ist schon da und behält seine Einstellungen'; return }
+    if (Get-WindhawkFolder) {
+        $settings = Get-ItemProperty "$Engine\Settings"
+        $allowed = @("$($settings.Include)" -split '\|' | Where-Object { $_ })
+        $new = @($Programs -split '\|' | Where-Object { $allowed -notcontains $_ })
+        if ($script:State.installedWindhawk -and $settings.Exclude -eq '*' -and $new.Count) {
+            # Von diesem Skript begrenzt: neue Programme ergänzen, eigene Einträge des Benutzers behalten.
+            $null = New-ItemProperty "$Engine\Settings" 'Include' -Value (($allowed + $new) -join '|') -PropertyType String -Force
+            Restart-Service Windhawk -Force
+            Write-Log "Windhawk darf jetzt in $($allowed.Count + $new.Count) Programme"
+        } else { Write-Log 'Windhawk ist schon da und behält seine Einstellungen' }
+        return
+    }
     if (Get-Process windhawk -ErrorAction SilentlyContinue) { throw 'Eine portable Version von Windhawk läuft. Beende sie zuerst, zwei Versionen stören sich.' }
     $setup = Join-Path $Temp 'windhawk_setup.exe'
     Get-Verified $Catalog.windhawk.url $Catalog.windhawk.sha256 $setup
@@ -115,7 +131,7 @@ function Install-Windhawk([string]$Temp) {
     $process = Start-Process $setup '/S /STANDARD' -PassThru -Wait
     if ($process.ExitCode -ne 0 -or -not (Get-WindhawkFolder)) { throw "Windhawk ließ sich nicht installieren (Code $($process.ExitCode))." }
     $settings = Get-ItemProperty "$Engine\Settings"
-    if ($settings.Exclude -ne '*' -or $settings.Include -ne $Catalog.programs) {
+    if ($settings.Exclude -ne '*' -or $settings.Include -ne $Programs) {
         Set-Limits
         Restart-Service Windhawk -Force
     }
@@ -146,8 +162,15 @@ function Install-Mod($Mod, [string]$Temp) {
     if (-not (Test-Path $key)) {
         $base = "https://mods.windhawk.net/mods/$($Mod.id)/$($Mod.version)"
         $dll = Join-Path $Temp "$($Mod.id).dll"; $source = Join-Path $Temp "$($Mod.id).wh.cpp"
-        Get-Verified "${base}_64.dll" $Mod.dll $dll
-        Get-Verified "$base.wh.cpp" $Mod.source $source
+        $local = Join-Path $Root "windhawk\eigene\$($Mod.id)"
+        if (Test-Path -LiteralPath "$local.dll") {
+            Copy-Item -LiteralPath "$local.dll" -Destination $dll
+            Copy-Item -LiteralPath "$local.wh.cpp" -Destination $source
+            Test-Hash $dll $Mod.dll; Test-Hash $source $Mod.source
+        } else {
+            Get-Verified "${base}_64.dll" $Mod.dll $dll
+            Get-Verified "$base.wh.cpp" $Mod.source $source
+        }
         $null = New-Item -ItemType Directory -Path "$Data\Engine\Mods\64", "$Data\ModsSource" -Force
         $library = "$($Mod.id)_$($Mod.version)_$(Get-Random -Minimum 100000 -Maximum 999999).dll"
         Copy-Item -LiteralPath $dll -Destination "$Data\Engine\Mods\64\$library"

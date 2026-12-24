@@ -3,17 +3,28 @@ $ErrorActionPreference='Continue'
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type -Namespace K -Name B -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);'
 if($mode -eq 'Light'){
- foreach($m in 'windows-animations','translucent-windows','windows-11-file-explorer-styler','windows-11-settings-styler','translucent-taskmgr'){
-  Invoke-WebRequest "https://raw.githubusercontent.com/ramensoftware/windhawk-mods/main/mods/$m.wh.cpp" -OutFile "$env:TEMP\$m.cpp" -UseBasicParsing
-  $v=(Select-String -Path "$env:TEMP\$m.cpp" -Pattern '@version\s+(\S+)' | select -First 1).Matches[0].Groups[1].Value
-  Invoke-WebRequest "https://mods.windhawk.net/mods/$m/${v}_64.dll" -OutFile "$env:TEMP\$m.dll" -UseBasicParsing
-  Invoke-WebRequest "https://mods.windhawk.net/mods/$m/$v.wh.cpp" -OutFile "$env:TEMP\$m.site.cpp" -UseBasicParsing
-  "MOD $m $v dll=$((Get-FileHash "$env:TEMP\$m.dll").Hash) src=$((Get-FileHash "$env:TEMP\$m.site.cpp").Hash) git=$((Get-FileHash "$env:TEMP\$m.cpp").Hash)" }
+
+ function Shot($n) { $a=[Windows.Forms.SystemInformation]::VirtualScreen; $p=New-Object Drawing.Bitmap $a.Width,$a.Height
+  [Drawing.Graphics]::FromImage($p).CopyFromScreen($a.Location,[Drawing.Point]::Empty,$a.Size); $m=New-Object IO.MemoryStream; $p.Save($m,[Drawing.Imaging.ImageFormat]::Png)
+  Write-Host "IMG $n $([Convert]::ToBase64String($m.ToArray()))" }
+ Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction SilentlyContinue
+ foreach($mm in 'Dark','Light'){
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\nexus-reskin.ps1 -Mode $mm | select -Last 30
+  Start-Sleep 3
+  explorer.exe $env:USERPROFILE; Start-Sleep 9; Shot "$mm-explorer"
+  Start-Process ms-settings:display; Start-Sleep 9; Shot "$mm-settings"
+  Start-Process taskmgr; Start-Sleep 9; Shot "$mm-taskmgr"
+  Get-Process SystemSettings,Taskmgr -EA 0 | Stop-Process -Force
+  $sh=New-Object -ComObject Shell.Application; $sh.MinimizeAll(); Start-Sleep 5
+  $n=Start-Process mspaint -PassThru; 1..7|%{Shot "$mm-open$_"}; Start-Sleep 2
+  Get-ChildItem "$env:ProgramData\Windhawk\Engine\ModsWritable\mod-status" | % { "STATUS $($_.Name) $(Get-Content $_.FullName -Encoding Unicode)" }
+  $sh.Windows() | % { $_.Quit() }; Stop-Process $n -Force
+ }
  exit 0 }
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\nexus-reskin.ps1 -Mode Dark -Skip 'Colors,Wallpaper,LockScreen,Cursors,Icons,Fonts,Terminal' | select -Last 12
 $wh='C:\Program Files\Windhawk'; $eng=(Get-ChildItem "$wh\Engine" -Directory)[0].FullName
 $src=(Resolve-Path windhawk\eigene\nexus-start-animation.wh.cpp).Path; $out="$env:ProgramData\Windhawk\Engine\Mods\64\nexus-start-animation_1.0_111111.dll"
-& "$wh\Compiler\bin\clang++.exe" -std=c++23 -O2 -shared -DUNICODE -D_UNICODE -DWINVER=0x0A00 -D_WIN32_WINNT=0x0A00 -D_WIN32_IE=0x0A00 -DNTDDI_VERSION=0x0A000008 -D__USE_MINGW_ANSI_STDIO=0 -DWH_MOD '-DWH_MOD_ID=L\"nexus-start-animation\"' '-DWH_MOD_VERSION=L\"1.0\"' "$eng\64\windhawk.lib" -x c++ $src -include windhawk_api.h -target x86_64-w64-mingw32 '-Wl,--export-all-symbols' -o $out -lole32 -lruntimeobject 2>&1 | select -First 40 | % { "$_" }
+& "$wh\Compiler\bin\clang++.exe" -std=c++23 -O2 -shared -DUNICODE -D_UNICODE -DWINVER=0x0A00 -D_WIN32_WINNT=0x0A00 -D_WIN32_IE=0x0A00 -DNTDDI_VERSION=0x0A000008 -D__USE_MINGW_ANSI_STDIO=0 -DWH_MOD '-DWH_MOD_ID=L\"nexus-start-animation\"' '-DWH_MOD_VERSION=L\"1.0\"' "$eng\64\windhawk.lib" -x c++ $src -include windhawk_api.h -target x86_64-w64-mingw32 '-Wl,--export-all-symbols' -o $out -lole32 -loleaut32 -lruntimeobject 2>&1 | select -First 40 | % { "$_" }
 if(-not (Test-Path $out)){ 'NO DLL'; exit 0 }
 "DLL $((Get-Item $out).Length)"
 function Grab($g,$p){ $g.CopyFromScreen(400,0,0,0,$p.Size) }

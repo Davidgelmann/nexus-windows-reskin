@@ -5,7 +5,7 @@
 // @version         1.0
 // @author          NEXUS OS contributors
 // @include         StartMenuExperienceHost.exe
-// @compilerOptions -lole32 -lruntimeobject
+// @compilerOptions -lole32 -loleaut32 -lruntimeobject
 // @license         GPL-3.0-or-later
 // ==/WindhawkMod==
 
