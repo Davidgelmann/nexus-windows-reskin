@@ -80,6 +80,11 @@ Assert ((Get-ItemProperty 'HKCU:\Control Panel\Desktop').WallPaper -like '*nexus
 Assert ((Get-ItemProperty 'HKCU:\Control Panel\Cursors').Arrow -like '*nexus-arrow.cur') 'Mauszeiger ist gesetzt'
 $palette = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent').AccentPalette
 Assert ((($palette[4..6] | ForEach-Object { $_.ToString('x2') }) -join '') -eq '56cfc4') 'Akzent im dunklen Modus ist #56cfc4'
+function Assert-TitleBar([byte[]]$Rgb, [string]$When) {
+    $color = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\DWM').AccentColor
+    Assert ($color -eq [BitConverter]::ToInt32([byte[]]($Rgb + 255), 0)) "Titelzeilen haben die Farbe von NEXUS OS ($When)"
+}
+Assert-TitleBar 0x0f, 0x14, 0x16 'dunkel'
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Assert ((New-Object Drawing.Font 'Inter', 9).Name -eq 'Inter') 'Schrift Inter ist verfügbar'
 Assert (-not (Select-String -Path "$root\windhawk\*.yaml" -Pattern '%[A-Z_]+%' -Quiet)) 'Windhawk-Dateien haben keine offenen Platzhalter'
@@ -101,6 +106,7 @@ if ($Screenshots) {
     Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
     Start-Sleep 8
     if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer; Start-Sleep 8 }
+    Assert-TitleBar 0x0f, 0x14, 0x16 'nach Neustart des Explorers'
     Save-Screen '1-dunkel'
     Start-Process explorer 'C:\'
     Start-Sleep 10
@@ -110,6 +116,7 @@ if ($Screenshots) {
 $code = Invoke-Reskin '-Action', 'Install', '-Mode', 'Light', '-Skip', 'LockScreen,Fonts'
 Assert ($code -eq 0) "Wechsel zu hell meldet Erfolg (Code $code)"
 Assert ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize').AppsUseLightTheme -eq 1) 'Heller Modus ist an'
+Assert-TitleBar 0xf3, 0xf5, 0xf6 'hell'
 Assert ([IO.File]::ReadAllText("$root\backup\state.json") -eq $state) 'Die erste Sicherung bleibt beim Wechsel unverändert'
 if ($Screenshots) { Start-Sleep 5; Save-Screen '3-hell' }
 

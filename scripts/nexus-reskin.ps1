@@ -35,6 +35,7 @@ $FontDir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'
 $FontKey = 'Software\Microsoft\Windows NT\CurrentVersion\Fonts'
 $Themes = 'Software\Microsoft\Windows\CurrentVersion\Themes'
 $Explorer = 'Software\Microsoft\Windows\CurrentVersion\Explorer'
+$Dwm = 'Software\Microsoft\Windows\DWM'
 $Delivery = 'Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
 $script:Problems = 0
 
@@ -279,6 +280,24 @@ function Update-SystemColors {
     if ($ids.Count) { [NexusReskin.Native]::SetColors([int[]]$ids, [int[]]$colors) }
 }
 
+function Set-WindowColors($Values) {
+    # Nach einem Farbwechsel rechnet der Explorer diese Werte verzögert aus dem Akzent neu aus und
+    # überschreibt sie. Deshalb schreiben, bis sie drei Sekunden lang stehen bleiben.
+    $calm = 0
+    for ($i = 0; $i -lt 20 -and $calm -lt 3; $i++) {
+        $changed = $false
+        foreach ($value in $Values) {
+            if ((Get-UserValue $value.key $value.name) -ne $value.data) {
+                Write-UserValue $value.key $value.name $value.data 'DWord'
+                $changed = $true
+            }
+        }
+        $calm = if ($changed) { 0 } else { $calm + 1 }
+        Start-Sleep -Seconds 1
+    }
+    if ($calm -lt 3) { Write-Problem 'Windows überschreibt die Farbe der Titelzeilen immer wieder.' }
+}
+
 # --- Bereiche ------------------------------------------------------------------
 
 function Install-Colors {
@@ -296,7 +315,6 @@ function Install-Colors {
     Set-UserValue "$Explorer\Accent" 'StartColorMenu' (ConvertTo-Abgr $AccentRamp[4])
 
     # Titelzeilen tragen die Hintergrundfarbe, nicht den Akzent, wie in den Farbschemata von Nexus OS.
-    $dwm = 'Software\Microsoft\Windows\DWM'
     Set-UserValue $dwm 'ColorPrevalence' 1
     Set-UserValue $dwm 'AccentColor' (ConvertTo-Abgr $TitleBars[$Mode].Active)
     Set-UserValue $dwm 'AccentColorInactive' (ConvertTo-Abgr $TitleBars[$Mode].Inactive)
@@ -497,6 +515,11 @@ function Install-Reskin {
         }
     }
     [NexusReskin.Native]::Announce()
+    if ($skipped -notcontains 'Colors') {
+        $names = 'AccentColor', 'AccentColorInactive', 'ColorPrevalence', 'ColorizationColor', 'ColorizationAfterglow'
+        $colors = (ConvertTo-Abgr $TitleBars[$Mode].Active), (ConvertTo-Abgr $TitleBars[$Mode].Inactive), 1, (ConvertTo-Argb $AccentRamp[3] 0xc4), (ConvertTo-Argb $AccentRamp[3] 0xc4)
+        Set-WindowColors @(0..4 | ForEach-Object { [pscustomobject]@{ key = $Dwm; name = $names[$_]; data = $colors[$_] } })
+    }
     Write-Host ''
     Write-Host 'Fertig. Melde dich einmal ab und wieder an, damit Schrift, Symbole und Titelzeilen überall stimmen.'
     Write-Host "Rückgängig machen: $Root\Rueckgaengig.cmd"
@@ -545,6 +568,7 @@ function Uninstall-Reskin {
     [NexusReskin.Native]::ReloadCursors()
     [NexusReskin.Native]::AnnounceFonts()
     [NexusReskin.Native]::Announce()
+    Set-WindowColors @($script:State.values | Where-Object { $_.key -eq $Dwm -and $_.exists -and $_.kind -eq 'DWord' })
 
     Write-Host ''
     if ($script:Problems) {
