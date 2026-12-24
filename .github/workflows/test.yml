@@ -1,40 +1,28 @@
-name: Test
-
-on:
-  push:
-    branches: [test/screens]
-  pull_request:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
+name: Experiment
+on: {push: {branches: [test/screens]}}
 jobs:
-  roundtrip:
-    name: Install and remove on Windows
+  x:
     runs-on: windows-2025
-    timeout-minutes: 15
+    timeout-minutes: 10
+    strategy: {fail-fast: false, matrix: {v: [A, B, C]}}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install, switch mode, remove and compare all settings
-        shell: powershell
-        run: tests\test-roundtrip.ps1 -Screenshots "$env:RUNNER_TEMP\screens"
-      - name: Keep screenshots
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: windows-reskin-screens
-          path: ${{ runner.temp }}/screens
-          retention-days: 14
-      - name: Print screenshots
-        if: always()
-        shell: powershell
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - shell: powershell
         run: |
-          Add-Type -AssemblyName System.Drawing
-          foreach ($f in Get-ChildItem "$env:RUNNER_TEMP\screens\*.png") {
-            $i = [Drawing.Image]::FromFile($f.FullName); $m = New-Object IO.MemoryStream
-            $i.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
-            Write-Host "IMG $($f.BaseName) $([Convert]::ToBase64String($m.ToArray()))"
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+          function Shot($n) {
+            $a=[Windows.Forms.SystemInformation]::VirtualScreen; $p=New-Object Drawing.Bitmap $a.Width,$a.Height
+            [Drawing.Graphics]::FromImage($p).CopyFromScreen($a.Location,[Drawing.Point]::Empty,$a.Size)
+            $m=New-Object IO.MemoryStream; $p.Save($m,[Drawing.Imaging.ImageFormat]::Jpeg)
+            Write-Host "IMG ${{ matrix.v }}-$n $([Convert]::ToBase64String($m.ToArray()))"
           }
+          $mode = if ('${{ matrix.v }}' -eq 'C') { 'Light' } else { 'Dark' }
+          powershell -NoProfile -File scripts\nexus-reskin.ps1 -Mode $mode
+          if ($mode -eq 'Light') { Start-Sleep 5; Shot 'ohne-neustart' }
+          powershell -NoProfile -File tests\folder.ps1 -V ${{ matrix.v }}
+          Stop-Process -Name explorer -Force; Start-Sleep 3
+          Remove-Item "$env:LOCALAPPDATA\Microsoft\Windows\Explorer\iconcache*" -Force -ErrorAction SilentlyContinue
+          if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer }
+          Start-Sleep 8; Start-Process explorer 'C:\'; Start-Sleep 8; Shot 'explorer'
+          Start-Process charmap; Start-Sleep 5; Shot 'charmap'
+          exit 0
