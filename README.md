@@ -116,7 +116,7 @@ können Dockhöhe und Animationen kurz fehlen.
   deine zurück.
 
 Am Ende prüft der Installer, ob der Explorer die Mods geladen hat, und startet ihn
-bei Bedarf einmal neu. Stürzt der Explorer dabei mehrmals ab, schaltet der Installer
+neu. Offene Explorer-Fenster schließen sich dabei. Stürzt der Explorer dabei mehrmals ab, schaltet der Installer
 die Mods wieder ab. Was nicht geklappt hat, steht gelb am Ende des Fensters und in
 `%LOCALAPPDATA%\NexusReskin\backup\installation.log`.
 

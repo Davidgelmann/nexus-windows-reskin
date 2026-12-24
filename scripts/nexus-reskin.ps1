@@ -553,13 +553,23 @@ function Invoke-Windhawk([string]$What) {
     if ($process.ExitCode -ne 0) { throw 'Windhawk ist nicht vollständig eingerichtet oder entfernt. Der Grund steht darüber.' }
 }
 
+function Clear-IconCache {
+    # Sonst zeigt der Explorer weiter Bilder, die er sich vorher gemerkt hat. Windows startet ihn selbst wieder.
+    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+    for ($i = 0; $i -lt 8; $i++) {
+        Remove-Item "$env:LOCALAPPDATA\Microsoft\Windows\Explorer\iconcache_*.db", "$env:LOCALAPPDATA\IconCache.db" -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 150
+    }
+    for ($i = 0; $i -lt 8 -and -not (Get-Process explorer -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
+    if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+    Start-Sleep -Seconds 4
+}
+
 function Install-Glass {
     Write-Host '  Windhawk wird geladen und eingerichtet. Windows fragt gleich nach Administratorrechten.'
     Write-Host '  Danach dauert es etwa zwei Minuten. Die Taskleiste kann dabei kurz verschwinden ...'
     Invoke-Windhawk 'Install'
-    # Nach einem Neustart des Explorers startet Windows die Oberfläche selbst. Hier ist nur die Absicherung.
-    if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
-    Start-Sleep -Seconds 2
+    Clear-IconCache
 }
 
 # --- Ablauf --------------------------------------------------------------------
@@ -700,7 +710,7 @@ function Uninstall-Reskin {
 
     if (Test-Path -LiteralPath (Join-Path $BackupDir 'windhawk.json')) {
         Write-Host '  Der Glas-Look wird entfernt. Windows fragt gleich nach Administratorrechten ...'
-        try { Invoke-Windhawk 'Uninstall'; Write-Step 'Glas-Look: entfernt' } catch { Write-Problem "Glas-Look: $($_.Exception.Message)" }
+        try { Invoke-Windhawk 'Uninstall'; Clear-IconCache; Write-Step 'Glas-Look: entfernt' } catch { Write-Problem "Glas-Look: $($_.Exception.Message)" }
     }
 
     $failed = @(); $wallpaperDone = $false; $lockDone = $false
