@@ -16,9 +16,10 @@ Add-Type -Namespace K -Name B -MemberDefinition '[DllImport("user32.dll")] publi
  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\nexus-reskin.ps1 -Mode $mode | select -Last 30
  Select-String -Path "$env:LOCALAPPDATA\NexusReskin\windhawk\1-taskleiste.yaml" -Pattern 'Appid: .*(ui32|woot|surfshark|cc\.exe)' | % { "RULE $($_.Line.Substring(0,130))" }
  Start-Sleep 3; Shot "$mode-dock"
- Start-Process C:\t\cc.exe; explorer.exe $env:USERPROFILE; Start-Sleep 9; Shot "$mode-explorer"
- $sh=New-Object -ComObject Shell.Application; $sh.Windows() | % { $_.Quit() }; Start-Sleep 2
- explorer.exe C:\Windows; Start-Sleep 9; Shot "$mode-explorer2"
+ Start-Process C:\t\cc.exe; Start-Sleep 2; $sh=New-Object -ComObject Shell.Application
+ [K.B]::keybd_event(0x5B,0,0,[IntPtr]::Zero); [K.B]::keybd_event(0x45,0,0,[IntPtr]::Zero); [K.B]::keybd_event(0x45,0,2,[IntPtr]::Zero); [K.B]::keybd_event(0x5B,0,2,[IntPtr]::Zero)
+ Start-Sleep 9; "EXPLORER $((Get-Process explorer).Id -join ' ')"; $sh.Windows() | % { $_.Navigate2($env:USERPROFILE) }; Start-Sleep 5; Shot "$mode-explorer"
+ $sh.Windows() | % { $_.Navigate2('C:\Windows') }; Start-Sleep 5; Shot "$mode-explorer2"
  Get-ChildItem "$env:ProgramData\Windhawk\Engine\ModsWritable\mod-status" | % { "STATUS $($_.Name -replace '^[\d_]+','') $(Get-Content $_.FullName -Encoding Unicode)" }
  [K.B]::keybd_event(0x5B,0,0,[IntPtr]::Zero); [K.B]::keybd_event(0x5B,0,2,[IntPtr]::Zero); Start-Sleep 4; Shot "$mode-start"
 exit 0
