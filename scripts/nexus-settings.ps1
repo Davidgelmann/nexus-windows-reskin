@@ -220,14 +220,14 @@ function Get-Image([string]$File, [int]$Width = 0) {
 }
 
 function Get-IconSet([string]$Style) {
-    # Folder, Desktop, Downloads, Documents, Pictures, drive under their numbers in Windows.
+    # Folder, Desktop, Downloads, Documents, Pictures, drive, Music, Videos under their numbers in Windows.
     if (-not $script:Pictures.ContainsKey($Style)) {
         $files = switch ($Style) {
             'Motifs' { , (Join-Path $Kit 'assets\icons\nexus-icons.dll') }
             'Folders' { , (Join-Path $Kit 'assets\icons-classic\nexus-icons.dll') }
             default { (Join-Path $env:SystemRoot 'SystemResources\imageres.dll.mun'), (Join-Path $env:SystemRoot 'System32\imageres.dll') }
         }
-        $script:Pictures[$Style] = @(foreach ($number in 3, 183, 184, 112, 113, 30) {
+        $script:Pictures[$Style] = @(foreach ($number in 3, 183, 184, 112, 113, 30, 108, 189) {
                 foreach ($file in $files) { $icon = [NexusReskin.Icons]::Load($file, $number, 64); if ($icon) { $icon; break } }
             })
     }
@@ -269,7 +269,7 @@ function Update-Preview {
     $ui.PreviewTitle.Foreground = $window.Resources['Text']
     $ui.PreviewFiles.Children.Clear()
     $style = if ($config.windhawk) { $config.explorerIcons } else { 'Windows' }
-    Add-Icons $ui.PreviewFiles (Get-IconSet $style) 32 3
+    Add-Icons $ui.PreviewFiles @((Get-IconSet $style) | Select-Object -First 6) 32 3
 
     $dock = $config.windhawk -and $config.dock
     $values = Get-TemplateValues $config $Root
@@ -426,7 +426,7 @@ function Add-Accent {
 function New-IconLabel([string]$Style, [string]$Title, [string]$Hint) {
     $stack = New-Object Windows.Controls.StackPanel
     $line = New-Object Windows.Controls.StackPanel; $line.Orientation = 'Horizontal'; $line.Margin = '0,2,0,8'
-    Add-Icons $line (Get-IconSet $Style) 36 3
+    Add-Icons $line (Get-IconSet $Style) 32 3
     $null = $stack.Children.Add($line)
     $heading = New-Text $Title; $heading.FontWeight = 'Bold'; $null = $stack.Children.Add($heading)
     $null = $stack.Children.Add((New-Text $Hint 'Muted' 12))
@@ -453,7 +453,7 @@ function Show-Page {
         }
         'Icons' {
             Add-Choice 'explorerIcons' 'File Explorer icons' 'Folders, drives and file types.' @(
-                @('Motifs', (New-IconLabel 'Motifs' 'Windows motifs' 'Familiar shapes in NEXUS colors'), 'Windows motifs'),
+                @('Motifs', (New-IconLabel 'Motifs' 'Windows motifs' 'The motifs from the Explorer sidebar in every size'), 'Windows motifs'),
                 @('Folders', (New-IconLabel 'Folders' 'Earlier NEXUS icons' 'Folders with symbols, drive on a tile'), 'Earlier NEXUS icons'),
                 @('Windows', (New-IconLabel 'Windows' 'Windows original' 'No change by the reskin'), 'Windows original')) $glass
             Add-Toggle 'appIcons' 'App icons' 'NEXUS icons for more than 70 apps in the dock, Start menu and File Explorer.' $glass

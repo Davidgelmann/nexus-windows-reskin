@@ -4,7 +4,7 @@
 #>
 
 # Part of every signature: raise it when the package changes how settings are applied.
-$KitVersion = '2'
+$KitVersion = '3'
 
 # For each setting: the default, then the allowed choices or the allowed range.
 $Options = [ordered]@{

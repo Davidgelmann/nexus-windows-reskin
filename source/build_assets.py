@@ -228,16 +228,14 @@ def gear():
 
 
 # Icon numbers in Windows. A pair means: up to 24 pixels, above that.
-# In small sizes, Windows shows only the motif for Desktop, Downloads and so on. It is the same here.
-DESKTOP, DOWNLOADS, DOCUMENTS, PICTURES, SOUNDS, VIDEOS = (
-    (MONITOR, on_folder("monitor")), (ARROW, on_folder("download")), (PAGE + LINES, on_folder("file-text")),
-    (PICTURE, on_folder("image")), (MUSIC, on_folder("music")), (FILM, on_folder("clapperboard")))
+# Desktop, Downloads and so on show their motif in every size, without a folder around it.
+DESKTOP, DOWNLOADS, DOCUMENTS, PICTURES, SOUNDS, VIDEOS = MONITOR, ARROW, PAGE + LINES, PICTURE, MUSIC, FILM
 IMAGERES = (
     dict.fromkeys((3, 4, 5, 10, 123, 162, 1020, 1023), FOLDER)
     | {183: DESKTOP, 184: DOWNLOADS, 112: DOCUMENTS, 113: PICTURES, 108: SOUNDS, 189: VIDEOS}
     | {1002: PAGE + LINES, 1003: PICTURE, 1004: MUSIC, 1005: FILM}
     | {181: pair("users"), 178: pair("users"), 115: pair("star"), 185: pair("link"), 186: pair("gamepad-2"),
-       18: pair("search"), 1025: pair("search"), 117: pair("history"), 1040: (CLOUD, on_folder("cloud")), 1043: CLOUD, 174: ZIP}
+       18: pair("search"), 1025: pair("search"), 117: pair("history"), 1040: CLOUD, 1043: CLOUD, 174: ZIP}
     | dict.fromkeys((30, 32, 33, 35), DISK) | {36: SYSTEM_DISK, 109: ICONS["this-pc"], 54: ICONS["recycle-full"], 55: ICONS["recycle-empty"]}
     | {2: PAGE} | dict.fromkeys((19, 90, 102), PAGE + LINES) | dict.fromkeys((67, 68, 69), on_page(gear()))
     | dict.fromkeys((70, 71, 72, 83, 122, 132), PICTURE) | {131: on_page(MUSIC), 133: on_page(FILM), 134: on_page(FILM)})
