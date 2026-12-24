@@ -15,7 +15,9 @@ $single = @(
     @('Control Panel\Desktop', 'WallPaper'), @('Control Panel\Desktop', 'WallpaperStyle'), @('Control Panel\Desktop', 'TileWallpaper'),
     @('Control Panel\Desktop', 'AutoColorization'), @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarAl'),
     @('Control Panel\Desktop', 'UserPreferencesMask'), @('Control Panel\Desktop', 'MenuShowDelay'),
-    @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarAnimations')
+    @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarAnimations'),
+    @('Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', 'RotatingLockScreenEnabled'),
+    @('Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager', 'RotatingLockScreenOverlayEnabled')
 )
 $failures = 0
 
@@ -70,6 +72,10 @@ Set-ItemProperty 'HKCU:\Control Panel\Desktop' WallpaperStyle '6'
 Set-ItemProperty 'HKCU:\Control Panel\Cursors' Arrow '%SystemRoot%\cursors\aero_arrow_l.cur' -Type ExpandString
 $null = New-Item 'HKCU:\Software\Classes\Directory\shell\eigenes' -Force
 New-ItemProperty 'HKCU:\Software\Microsoft\Windows\DWM' AccentColor -Value ([BitConverter]::ToInt32([byte[]](0, 0x78, 0xd7, 0xff), 0)) -PropertyType DWord -Force | Out-Null
+# Windows-Blickpunkt ist an.
+$delivery = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
+if (-not (Test-Path $delivery)) { $null = New-Item $delivery -Force }
+foreach ($name in 'RotatingLockScreenEnabled', 'RotatingLockScreenOverlayEnabled') { Set-ItemProperty $delivery $name 1 -Type DWord }
 
 $before = Get-Snapshot
 Save-Screen '0-vorher'

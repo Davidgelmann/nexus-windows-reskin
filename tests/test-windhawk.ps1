@@ -56,6 +56,17 @@ if (-not $Existing) {
     Stop-Process -Id $game.Id
 }
 
+Assert ([IO.File]::ReadAllText("$env:LOCALAPPDATA\NexusReskin\backup\installation.log") -match 'alle 6 Mods geladen') 'Die Mitschrift nennt die geladenen Mods'
+
+if (-not $Existing) {
+    # Absturzschleife nachstellen: Der Explorer wird während der Einrichtung immer wieder beendet.
+    $crash = Start-Job { while ($true) { Start-Sleep 8; Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue } }
+    $code = Invoke-Reskin '-Action', 'Install', '-Mode', 'Dark', '-Skip', $others
+    Stop-Job $crash; Remove-Job $crash
+    Assert ($code -eq 1) "Eine Absturzschleife wird gemeldet (Code $code)"
+    Assert ((Get-ItemProperty "$engine\Mods\windows-11-taskbar-styler").Disabled -eq 1) 'Nach einer Absturzschleife sind die Mods abgeschaltet'
+}
+
 $code = Invoke-Reskin '-Action', 'Install', '-Mode', 'Light', '-Skip', $others
 Assert ($code -eq 0) "Wechsel zu hell meldet Erfolg (Code $code)"
 Assert ("$([Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Windhawk\Engine\Mods\windows-11-start-menu-styler\Settings', 'styleConstants[0]', ''))" -like '*#C7FFFFFF*') 'Das Glas ist hell'

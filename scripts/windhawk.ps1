@@ -189,6 +189,61 @@ function Install-Glass {
     } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
+function Get-ShellMods {
+    # Namen der Mods, die der Explorer gerade geladen hat.
+    $names = foreach ($process in Get-Process explorer -ErrorAction SilentlyContinue) {
+        try { $process.Modules | Where-Object { $_.FileName -like "$Data\Engine\Mods\64\*" } | ForEach-Object { $_.ModuleName } } catch { }
+    }
+    return @($names | Where-Object { $_ })
+}
+
+function Wait-ShellMod([int]$Seconds) {
+    for ($i = 0; $i -lt $Seconds; $i++) {
+        if (@(Get-ShellMods | Where-Object { $_ -like 'windows-11-taskbar-styler_*' }).Count) { return $true }
+        Start-Sleep -Seconds 1
+    }
+    return $false
+}
+
+function Confirm-Shell {
+    # Prüft, ob die Mods wirklich ankommen und ob der Explorer damit stabil läuft.
+    $safe = Get-ItemProperty 'HKLM:\SOFTWARE\Windhawk\Settings' -ErrorAction SilentlyContinue
+    if ($null -ne $safe -and $safe.PSObject.Properties['SafeMode'] -and $safe.SafeMode) {
+        Write-Log 'Achtung: Windhawk läuft im abgesicherten Modus und lädt keine Mods. Er lässt sich im Fenster von Windhawk beenden.'
+        return
+    }
+    if ((Get-Service Windhawk).Status -ne 'Running') { Start-Service Windhawk }
+    if (-not (Wait-ShellMod 20)) {
+        Write-Log 'Der Explorer hat die Mods noch nicht geladen und wird einmal neu gestartet'
+        Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+        $null = Wait-ShellMod 30
+    }
+    # Stürzt der Explorer mit einem Mod immer wieder ab, laufen nach jedem Neustart nur neue Prozesse.
+    $restarts = 0; $known = @()
+    for ($i = 0; $i -lt 45; $i++) {
+        $now = @(Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+        if ($now.Count) {
+            if ($known.Count -and -not @($now | Where-Object { $known -contains $_ }).Count) { $restarts++ }
+            $known = $now
+        }
+        if ($restarts -ge 2) { break }
+        Start-Sleep -Seconds 1
+    }
+    $shell = @($Catalog.mods | Where-Object { $_.include -split '\|' -contains 'explorer.exe' })
+    if ($restarts -ge 2) {
+        foreach ($mod in $shell) { $null = New-ItemProperty "$Engine\Mods\$($mod.id)" 'Disabled' -Value 1 -PropertyType DWord -Force }
+        Write-Log 'Achtung: Der Explorer ist mit den Mods mehrmals abgestürzt. Die Mods für Taskleiste und Explorer sind deshalb wieder abgeschaltet.'
+        return
+    }
+    $loaded = Get-ShellMods
+    $missing = @($shell | Where-Object { $id = $_.id; -not @($loaded | Where-Object { $_ -like "${id}_*" }).Count } | ForEach-Object { $_.id })
+    if ($missing.Count -eq $shell.Count) { Write-Log 'Achtung: Der Explorer lädt keinen der Mods. Vermutlich blockiert ein Schutzprogramm oder ein Anti-Cheat-System Windhawk.' }
+    elseif ($missing.Count) { Write-Log "Achtung: Diese Mods laufen auf deiner Windows-Version nicht: $($missing -join ', ')" }
+    else { Write-Log "Der Explorer hat alle $($shell.Count) Mods geladen" }
+    $symbols = @(Get-ChildItem "$Data\Engine\Symbols" -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
+    Write-Log "Symboldateien von Microsoft: $(if ($symbols.Count) { $symbols -join ', ' } else { 'noch keine' })"
+}
+
 function Remove-Mod($Record) {
     $key = "$Engine\Mods\$($Record.id)"
     if ($Record.existed) {
@@ -244,7 +299,7 @@ function Uninstall-Glass {
 $null = New-Item -ItemType Directory -Path (Split-Path -Parent $LogFile) -Force
 [IO.File]::WriteAllText($LogFile, '')
 try {
-    if ($Action -eq 'Install') { Install-Glass } else { Uninstall-Glass }
+    if ($Action -eq 'Install') { Install-Glass; Confirm-Shell } else { Uninstall-Glass }
     exit 0
 } catch {
     Write-Log "Fehler: $($_.Exception.Message)"
