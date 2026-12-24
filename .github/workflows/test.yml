@@ -2,7 +2,7 @@ name: Test
 
 on:
   push:
-    branches: [main]
+    branches: [test/screens]
   pull_request:
   workflow_dispatch:
 
@@ -28,3 +28,13 @@ jobs:
           name: windows-reskin-screens
           path: ${{ runner.temp }}/screens
           retention-days: 14
+      - name: Print screenshots
+        if: always()
+        shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          foreach ($f in Get-ChildItem "$env:RUNNER_TEMP\screens\*.png") {
+            $i = [Drawing.Image]::FromFile($f.FullName); $m = New-Object IO.MemoryStream
+            $i.Save($m, [Drawing.Imaging.ImageFormat]::Jpeg)
+            Write-Host "IMG $($f.BaseName) $([Convert]::ToBase64String($m.ToArray()))"
+          }
