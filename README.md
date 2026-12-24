@@ -34,7 +34,8 @@ Möglich sind `Colors`, `Wallpaper`, `LockScreen`, `Cursors`, `Icons`, `Fonts`,
 3. Einmal abmelden und wieder anmelden.
 
 Das Skript stellt den Stand **vor der ersten Installation** wieder her. Was du
-danach an denselben Einstellungen geändert hast, geht dabei verloren.
+danach an denselben Einstellungen geändert hast, geht dabei verloren. Fehlt das
+frühere Hintergrundbild, legt es eine Kopie davon in den Ordner Bilder.
 
 ## Was sich ändert
 
@@ -78,7 +79,9 @@ So geht es:
    | Windows 11 Start Menu Styler | `2-startmenue.yaml` |
    | Windows 11 Notification Center Styler | `3-benachrichtigungen.yaml` |
 
-4. Nach einem Wechsel zwischen hell und dunkel die Texte neu einfügen.
+4. Für den Abstand des Docks zum Rand zusätzlich den Mod **Taskbar height and icon
+   size** installieren und die Höhe der Taskleiste auf 52 stellen.
+5. Nach einem Wechsel zwischen hell und dunkel die Texte neu einfügen.
 
 ## Sicherheit
 

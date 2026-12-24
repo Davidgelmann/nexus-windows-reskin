@@ -81,7 +81,7 @@ Assert ((Get-ItemProperty 'HKCU:\Control Panel\Cursors').Arrow -like '*nexus-arr
 $palette = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Accent').AccentPalette
 Assert ((($palette[4..6] | ForEach-Object { $_.ToString('x2') }) -join '') -eq '56cfc4') 'Akzent im dunklen Modus ist #56cfc4'
 function Assert-TitleBar([byte[]]$Rgb, [string]$When) {
-    $color = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\DWM').AccentColor
+    $color = [Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\Software\Microsoft\Windows\DWM', 'AccentColor', 0)
     Assert ($color -eq [BitConverter]::ToInt32([byte[]]($Rgb + 255), 0)) "Titelzeilen haben die Farbe von NEXUS OS ($When)"
 }
 Assert-TitleBar 0x0f, 0x14, 0x16 'dunkel'

@@ -11,10 +11,10 @@ controlStyles:
   - target: Border#AcrylicOverlay, Border#LayerBorder, Border#AccentLayerBorder
     styles:
       - Visibility=Collapsed
-  - target: Border#dropshadow, Border#StartDropShadow
+  - target: Border#dropshadow, Border#StartDropShadow, Border#RootGridDropShadow, Border#DropShadow
     styles:
       - CornerRadius=24
-  - target: StartMenu.SearchBoxToggleButton > Grid > Border#BorderElement
+  - target: StartMenu.SearchBoxToggleButton > Grid > Border#BorderElement, StartDocked.SearchBoxToggleButton > Grid > Border#BorderElement
     styles:
       - Background=%FIELD%
       - BorderBrush=%ACCENT%

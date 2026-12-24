@@ -73,7 +73,8 @@ function Save-State {
     # Erst vollständig daneben schreiben, dann tauschen: Ein Abbruch lässt die alte Sicherung heil.
     $temporary = "$StateFile.new"
     [IO.File]::WriteAllText($temporary, ($script:State | ConvertTo-Json -Depth 6))
-    Move-Item -LiteralPath $temporary -Destination $StateFile -Force
+    if ([IO.File]::Exists($StateFile)) { [IO.File]::Replace($temporary, $StateFile, [NullString]::Value) }
+    else { [IO.File]::Move($temporary, $StateFile) }
 }
 
 function Get-UserValue([string]$Key, [string]$Name) {
@@ -189,7 +190,7 @@ namespace NexusReskin {
         }
         public static void SetWallpaper(string monitor, string file) { Desktop().SetWallpaper(monitor, file); }
         public static void SetPosition(int position) { Desktop().SetPosition(position); }
-        public static void SetWallpaperSimple(string file) { SystemParametersInfo(0x14, 0, file, 3); }
+        public static bool SetWallpaperSimple(string file) { return SystemParametersInfo(0x14, 0, file, 3); }
         public static void ReloadCursors() { SystemParametersInfo(0x57, 0, null, 2); }
         public static void SetColors(int[] elements, int[] colors) { SetSysColors(elements.Length, elements, colors); }
         public static void Announce() {
@@ -301,6 +302,8 @@ function Set-WindowColors($Values) {
 # --- Bereiche ------------------------------------------------------------------
 
 function Install-Colors {
+    # Alles sichern, bevor sich etwas ändert: Der Explorer passt die DWM-Farben sofort dem Akzent an.
+    foreach ($name in 'AccentColor', 'AccentColorInactive', 'ColorPrevalence', 'ColorizationColor', 'ColorizationAfterglow') { Backup-UserValue $Dwm $name }
     $light = [int]($Mode -eq 'Light')
     Set-UserValue "$Themes\Personalize" 'AppsUseLightTheme' $light
     Set-UserValue "$Themes\Personalize" 'SystemUsesLightTheme' $light
@@ -339,10 +342,17 @@ function Install-Wallpaper {
             $copy = Join-Path $BackupDir 'wallpaper-original.jpg'
             Copy-Item -LiteralPath $transcoded -Destination $copy -Force
         }
-        $monitors = @(); $position = 4
+        $monitors = @(); $position = $null
         try {
             $position = [NexusReskin.Native]::GetPosition()
-            $monitors = @([NexusReskin.Native]::GetWallpapers() | ForEach-Object { [pscustomobject]@{ id = $_[0]; file = $_[1] } })
+            $monitors = @(foreach ($pair in [NexusReskin.Native]::GetWallpapers()) {
+                    $saved = $null
+                    if ($pair[1] -and (Test-Path -LiteralPath $pair[1])) {
+                        $saved = Join-Path $BackupDir "wallpaper-monitor-$($monitors.Count)-$([guid]::NewGuid().ToString('N')).jpg"
+                        Copy-Item -LiteralPath $pair[1] -Destination $saved
+                    }
+                    [pscustomobject]@{ id = $pair[0]; file = $pair[1]; copy = $saved }
+                })
         } catch { Write-Verbose "Hintergrund je Monitor nicht lesbar: $_" }
         $script:State.wallpaper = [pscustomobject]@{ copy = $copy; position = $position; monitors = $monitors }
         Save-State
@@ -350,36 +360,53 @@ function Install-Wallpaper {
     $file = Join-Path $Root "assets\wallpapers\nexus-$($Mode.ToLower()).png"
     Write-UserValue $desktop 'WallpaperStyle' '10' 'String'
     Write-UserValue $desktop 'TileWallpaper' '0' 'String'
-    [NexusReskin.Native]::SetWallpaperSimple($file)
+    if (-not [NexusReskin.Native]::SetWallpaperSimple($file)) { throw 'Windows hat das Bild nicht angenommen.' }
+}
+
+function Resolve-Picture([string]$File, [string]$Copy) {
+    # TranscodedWallpaper ist der Zwischenspeicher von Windows. Er enthält inzwischen das Nexus-Bild.
+    $cache = Join-Path $env:APPDATA 'Microsoft\Windows\Themes\Transcoded'
+    if (-not $File.StartsWith($cache, [StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath $File)) { return $File }
+    if (-not $Copy -or -not (Test-Path -LiteralPath $Copy)) { throw "Das frühere Bild fehlt: $File" }
+    # Die Kopie muss das Aufräumen überleben.
+    $folder = [Environment]::GetFolderPath('MyPictures')
+    $number = 1
+    do { $target = Join-Path $folder "Hintergrund vor Nexus $number.jpg"; $number++ } while (Test-Path -LiteralPath $target)
+    Copy-Item -LiteralPath $Copy -Destination $target
+    Write-Step "Das frühere Hintergrundbild liegt jetzt hier: $target"
+    return $target
 }
 
 function Restore-Wallpaper {
     $saved = $script:State.wallpaper
     if ($null -eq $saved) { return }
-    $original = Get-UserValue 'Control Panel\Desktop' 'WallPaper'
-    if ($original -and -not (Test-Path -LiteralPath $original)) {
-        $original = $null
-        if ($saved.copy -and (Test-Path -LiteralPath $saved.copy)) {
-            # Das Original ist verschoben oder gelöscht. Die Kopie muss das Aufräumen überleben.
-            $original = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'Hintergrund vor Nexus.jpg'
-            Copy-Item -LiteralPath $saved.copy -Destination $original -Force
-        }
-    }
-    [NexusReskin.Native]::SetWallpaperSimple("$original")
-    try {
-        $files = @($saved.monitors | ForEach-Object { $_.file } | Select-Object -Unique)
-        if ($files.Count -gt 1) {
-            foreach ($monitor in $saved.monitors) {
-                if ($monitor.file -and (Test-Path -LiteralPath $monitor.file)) { [NexusReskin.Native]::SetWallpaper($monitor.id, $monitor.file) }
+    $files = @($saved.monitors | ForEach-Object { $_.file } | Select-Object -Unique)
+    if ($files.Count -gt 1) {
+        # Abgesteckte Monitore sind kein Fehler, solange die übrigen ihr Bild zurückbekommen.
+        $present = @([NexusReskin.Native]::GetWallpapers() | ForEach-Object { $_[0] })
+        foreach ($monitor in $saved.monitors) {
+            if ($monitor.file -and $present -contains $monitor.id) {
+                [NexusReskin.Native]::SetWallpaper($monitor.id, (Resolve-Picture $monitor.file "$($monitor.copy)"))
             }
         }
-        [NexusReskin.Native]::SetPosition([int]$saved.position)
-    } catch { Write-Verbose "Hintergrund je Monitor nicht setzbar: $_" }
+    } else {
+        $original = "$(Get-UserValue 'Control Panel\Desktop' 'WallPaper')"
+        if ($original) { $original = Resolve-Picture $original "$($saved.copy)" }
+        if (-not [NexusReskin.Native]::SetWallpaperSimple($original)) { throw 'Windows hat das Bild nicht angenommen.' }
+    }
+    if ($null -ne $saved.position) { [NexusReskin.Native]::SetPosition([int]$saved.position) }
 }
 
 function Install-LockScreen {
+    $first = $null -eq $script:State.lockscreen
     Backup-LockScreen
-    Set-LockScreenImage (Join-Path $Root "assets\wallpapers\nexus-lockscreen-$($Mode.ToLower()).png")
+    try {
+        Set-LockScreenImage (Join-Path $Root "assets\wallpapers\nexus-lockscreen-$($Mode.ToLower()).png")
+    } catch {
+        # Nichts geändert, also auch nichts zurückzusetzen.
+        if ($first) { $script:State.lockscreen = $null; Save-State }
+        throw
+    }
 }
 
 function Install-Cursors {
@@ -436,9 +463,11 @@ function Install-Fonts {
         $styles = [ordered]@{ 'Inter (OpenType)' = 'Regular'; 'Inter Italic (OpenType)' = 'Italic'; 'Inter Bold (OpenType)' = 'Bold'; 'Inter Bold Italic (OpenType)' = 'BoldItalic' }
         foreach ($name in $styles.Keys) {
             $target = Join-Path $FontDir "NexusReskin-Inter-$($styles[$name]).otf"
-            if (-not (Test-Path -LiteralPath $target)) {
+            if ($script:State.files -notcontains $target) {
                 $script:State.files = @($script:State.files) + $target
                 Save-State
+            }
+            if (-not (Test-Path -LiteralPath $target)) {
                 Copy-Item -LiteralPath (Join-Path $Root "assets\fonts\Inter-$($styles[$name]).otf") -Destination $target
             }
             Set-UserValue $FontKey $name $target 'String'
@@ -482,7 +511,7 @@ function Copy-Kit {
         Copy-Item -LiteralPath (Join-Path $Kit 'Rueckgaengig.cmd') -Destination $Root -Force
     }
     # Aus den Vorlagen entstehen Windhawk-Einstellungen mit den Farben des gewählten Modus.
-    $values = $GlassColors[$Mode] + @{ NEXUS = $Root }
+    $values = $GlassColors[$Mode] + @{ NEXUS = [Security.SecurityElement]::Escape($Root) }
     foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Root 'windhawk\vorlagen') -Filter '*.yaml') {
         $text = [IO.File]::ReadAllText($file.FullName)
         foreach ($name in $values.Keys) { $text = $text.Replace("%$name%", $values[$name]) }
@@ -505,20 +534,23 @@ function Install-Reskin {
     }
     $skipped = @($Skip -split '[,; ]+' | Where-Object { $_ })
     foreach ($name in $skipped) { if (-not $areas.Contains($name)) { throw "Unbekannter Bereich: $name. Möglich sind: $($areas.Keys -join ', ')" } }
+    $colorsDone = $false
     foreach ($area in $areas.Keys) {
         if ($skipped -contains $area) { Write-Step "$($areas[$area]): übersprungen"; continue }
         try {
             & "Install-$area"
+            if ($area -eq 'Colors') { $colorsDone = $true }
             Write-Step "$($areas[$area]): fertig"
         } catch {
             Write-Problem "$($areas[$area]): nicht geändert. $($_.Exception.Message)"
         }
     }
     [NexusReskin.Native]::Announce()
-    if ($skipped -notcontains 'Colors') {
+    if ($colorsDone) {
         $names = 'AccentColor', 'AccentColorInactive', 'ColorPrevalence', 'ColorizationColor', 'ColorizationAfterglow'
         $colors = (ConvertTo-Abgr $TitleBars[$Mode].Active), (ConvertTo-Abgr $TitleBars[$Mode].Inactive), 1, (ConvertTo-Argb $AccentRamp[3] 0xc4), (ConvertTo-Argb $AccentRamp[3] 0xc4)
         Set-WindowColors @(0..4 | ForEach-Object { [pscustomobject]@{ key = $Dwm; name = $names[$_]; data = $colors[$_] } })
+        [NexusReskin.Native]::Announce()
     }
     Write-Host ''
     Write-Host 'Fertig. Melde dich einmal ab und wieder an, damit Schrift, Symbole und Titelzeilen überall stimmen.'
@@ -529,8 +561,9 @@ function Uninstall-Reskin {
     $script:State = Read-State
     if ($null -eq $script:State) { Write-Host 'Der Reskin ist nicht installiert. Es gibt nichts zurückzusetzen.'; return }
 
+    $failed = @(); $wallpaperDone = $false; $lockDone = $false
     foreach ($record in $script:State.values) {
-        try { Restore-UserValue $record } catch { Write-Problem "$($record.key)\$($record.name): $($_.Exception.Message)" }
+        try { Restore-UserValue $record } catch { $failed += $record; Write-Problem "$($record.key)\$($record.name): $($_.Exception.Message)" }
     }
     Write-Step 'Einstellungen: zurückgesetzt'
 
@@ -538,6 +571,7 @@ function Uninstall-Reskin {
         Restore-Wallpaper
         # Der Wechsel des Bilds stellt die Art auf "Bild". Diashow und Blickpunkt brauchen den alten Wert.
         foreach ($record in $script:State.values) { if ($record.key -eq "$Explorer\Wallpapers") { Restore-UserValue $record } }
+        $wallpaperDone = $true
         Write-Step 'Desktop-Hintergrund: zurückgesetzt'
     } catch { Write-Problem "Desktop-Hintergrund: $($_.Exception.Message)" }
 
@@ -545,6 +579,7 @@ function Uninstall-Reskin {
         try {
             Set-LockScreenImage $script:State.lockscreen.file
             foreach ($record in $script:State.values) { if ($record.key -eq $Delivery) { Restore-UserValue $record } }
+            $lockDone = $true
             Write-Step 'Sperrbildschirm: zurückgesetzt'
         } catch { Write-Problem "Sperrbildschirm: $($_.Exception.Message)" }
     }
@@ -572,11 +607,17 @@ function Uninstall-Reskin {
 
     Write-Host ''
     if ($script:Problems) {
+        # Nur das Misslungene behalten, sonst brächte ein späterer Durchgang veraltete Werte zurück.
+        $script:State.values = @($failed)
+        if ($wallpaperDone) { $script:State.wallpaper = $null }
+        if ($lockDone) { $script:State.lockscreen = $null }
+        Save-State
         Write-Host "Einiges ließ sich nicht zurücksetzen. Die Sicherung bleibt deshalb in $BackupDir liegen."
         return
     }
     Set-Location $env:TEMP
-    Remove-Item -LiteralPath $Root -Recurse -Force
+    try { Remove-Item -LiteralPath $Root -Recurse -Force }
+    catch { Write-Host "Alles ist zurückgesetzt. Der Ordner $Root ist noch in Benutzung und kann nach dem Abmelden gelöscht werden."; return }
     Write-Host 'Der Reskin ist entfernt. Melde dich einmal ab und wieder an.'
 }
 
