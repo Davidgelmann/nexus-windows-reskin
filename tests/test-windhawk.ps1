@@ -29,12 +29,18 @@ function Test-Loaded([string]$Process, [string]$Module) {
     return $false
 }
 
+$before = Test-Path $icons
 $others = 'Colors,Wallpaper,LockScreen,Cursors,Icons,Fonts,Taskbar,Terminal,Animations'
 if ($Existing) {
     # Stand herstellen, als hätte der Benutzer Windhawk und einen Mod selbst eingerichtet.
     $code = Invoke-Reskin '-Action', 'Install', '-Skip', $others
     Assert ($code -eq 0) 'Vorbereitung: Windhawk ist da'
+    # Der Explorer hält die Icon-Dateien noch offen, verschieben lassen sie sich.
+    Get-ChildItem "$env:LOCALAPPDATA\NexusReskin\assets\icons\*.dll" | ForEach-Object { Move-Item $_.FullName "$env:LOCALAPPDATA\$(Get-Random).tmp" }
     Remove-Item "$env:LOCALAPPDATA\NexusReskin" -Recurse -Force
+    # Die Ordner-Icons gehören zum Reskin, hier zählt nur das eigene Windhawk.
+    Remove-Item "$env:ProgramData\NexusReskin" -Recurse -Force
+    Remove-Item $icons -Recurse -Force
     foreach ($id in (Get-ChildItem "$engine\Mods").PSChildName | Where-Object { $_ -ne $own }) { Remove-Item "$engine\Mods\$id" -Recurse -Force }
     Set-ItemProperty "$engine\Settings" Exclude 'spiel.exe'
     Set-ItemProperty "$engine\Settings" Include ''
@@ -109,7 +115,7 @@ if ($Existing) {
     Assert ((Get-ItemProperty "$engine\Mods\$own").Disabled -eq 1) 'Der eigene Mod ist wieder abgeschaltet'
     Assert ((Get-ItemProperty "$engine\Settings").Exclude -eq 'spiel.exe') 'Die eigenen Ausnahmen sind unverändert'
 } else {
-    Assert (-not (Test-Path $icons)) 'Die Einstellung für Ordner-Icons ist weg'
+    Assert ((Test-Path $icons) -eq $before -and -not ($before -and (Get-Item $icons).GetValue('3'))) "Die Einstellung für Ordner-Icons ist wie vorher (Schlüssel vorher da: $before)"
     Assert (-not (Get-Service Windhawk -ErrorAction SilentlyContinue)) 'Der Dienst Windhawk ist weg'
     Assert (-not (Test-Path "$env:ProgramFiles\Windhawk\windhawk.exe")) 'Das Programm Windhawk ist weg'
     Assert (-not (Test-Path 'HKLM:\SOFTWARE\Windhawk')) 'Die Einstellungen von Windhawk sind weg'
