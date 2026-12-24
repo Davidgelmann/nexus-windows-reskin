@@ -112,6 +112,15 @@
       "defaults": {},
       "dll": "99FE8B41FA92821C5A377938E65B5A9BA29E17FEF6B59CA36FC14065DB7262F0",
       "source": "610F69A595272C6A520918050BAEAC8D9C56E69BCE01F1AC25A97BDC5A9DB9CE"
+    },
+    {
+      "id": "nexus-start-animation",
+      "version": "1.0",
+      "include": "StartMenuExperienceHost.exe",
+      "settings": "13-startanimation.yaml",
+      "defaults": {},
+      "dll": "21712d68e74c66566d241341401c859095fca22f2b7dc82538e05dbd4041889b",
+      "source": "82fbbe6640ab3cd20cdcdf136cfbace98aaa33ad9ee0161ad39638310d399763"
     }
   ]
 }

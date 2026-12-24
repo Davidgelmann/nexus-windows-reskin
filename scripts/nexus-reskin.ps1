@@ -564,12 +564,46 @@ function Install-Glass {
 
 # --- Ablauf --------------------------------------------------------------------
 
+function Get-ShellApps {
+    # Jeder PC kennt dasselbe Programm unter einer eigenen Kennung. Startmenü und Taskleiste nennen die hiesigen.
+    $apps = @()
+    try { $apps += Get-StartApps | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Id = $_.AppID; Dock = $false } } } catch { }
+    try {
+        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+        $id = [Windows.Automation.AutomationElement]::AutomationIdProperty
+        foreach ($class in 'Shell_TrayWnd', 'Shell_SecondaryTrayWnd') {
+            $match = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ClassNameProperty), $class
+            foreach ($bar in [Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $match)) {
+                foreach ($button in $bar.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)) {
+                    $value = [string]$button.GetCurrentPropertyValue($id)
+                    if ($value.StartsWith('Appid: ')) { $apps += [pscustomobject]@{ Name = $button.Current.Name; Id = $value.Substring(7); Dock = $true } }
+                }
+            }
+        }
+    } catch { Write-Host "  - Taskleiste nicht lesbar: $($_.Exception.Message)" }
+    return $apps
+}
+
+function Get-AppIds($App, $Known) {
+    # Es zählt die bekannte Kennung, der Dateiname am Ende eines Pfads oder der Name, in der Taskleiste mit Zusatz wie „angeheftet“.
+    $ids = @($App.appId)
+    foreach ($item in $Known) {
+        $file = ($item.Id -split '\\')[-1]
+        $named = $App.name -and $item.Name -match "^$([regex]::Escape($App.name))$(if ($item.Dock) { '( [-–] .*| \S+)?' })$"
+        if (($item.Id.Contains('\') -and $App.exe -contains $file) -or $named) { $ids += $item.Id }
+    }
+    # Zeichen mit eigener Bedeutung in den Regeln des Mods kommen in Kennungen praktisch nicht vor; solche fallen weg.
+    return @($ids | Where-Object { $_ -and $_ -notmatch '[\[\]>,@#\r\n]' } | Select-Object -Unique)
+}
+
 function Get-AppIconSettings {
     # windhawk\apps.json nennt zu jedem Icon die Programme. Daraus entstehen die Regeln für Dock, Startmenü und Explorer.
     $dock = ''; $start = ''; $files = ''
+    $known = @(Get-ShellApps); $used = @()
     foreach ($app in ([IO.File]::ReadAllText((Join-Path $Root 'windhawk\apps.json')) | ConvertFrom-Json)) {
         $icon = Join-Path $Root "assets\apps\$($app.icon)"
-        foreach ($id in $app.appId) {
+        $ids = @(Get-AppIds $app $known); $used += $ids
+        foreach ($id in $ids) {
             $button = "Taskbar.TaskListButton[AutomationProperties.AutomationId=Appid: $id]"
             $dock += "  - target: $button > Taskbar.TaskListLabeledButtonPanel#IconPanel > Image#Icon, $button > Grid#IconPanel > Image#Icon`n    styles:`n      - Source=$icon.png`n"
             $kind = if ($id.Contains('!')) { 'P' } else { 'W' }
@@ -577,6 +611,8 @@ function Get-AppIconSettings {
         }
         foreach ($file in $app.exe) { $files += "  - original: '*\$file'`n    redirect: '$("$icon.ico".Replace("'", "''"))'`n" }
     }
+    $plain = @($known | Where-Object { $_.Dock -and $used -notcontains $_.Id } | ForEach-Object { "$($_.Name) ($($_.Id))" } | Select-Object -Unique)
+    if ($plain.Count) { Write-Host "  - In der Taskleiste ohne Nexus-Icon: $($plain -join '; ')" }
     return @{ '1-taskleiste.yaml' = $dock; '2-startmenue.yaml' = $start; '5-symbole.yaml' = $files }
 }
 

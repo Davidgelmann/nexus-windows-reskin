@@ -10,7 +10,7 @@
   {"icon": "fotos", "glyph": "image", "tile": "teal", "accent": [1], "exe": [], "appId": ["Microsoft.Windows.Photos_8wekyb3d8bbwe!App"]},
   {"icon": "paint", "glyph": "palette", "tile": "teal", "accent": [1, 2, 3, 4], "exe": ["mspaint.exe"], "appId": ["Microsoft.Paint_8wekyb3d8bbwe!App", "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\mspaint.exe"]},
   {"icon": "snipping", "glyph": "scissors", "tile": "dark", "accent": [0, 1], "exe": ["SnippingTool.exe"], "appId": ["Microsoft.ScreenSketch_8wekyb3d8bbwe!App", "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\SnippingTool.exe"]},
-  {"icon": "outlook", "glyph": "mail", "tile": "navy", "accent": [1], "exe": ["olk.exe", "outlook.exe"], "appId": ["Microsoft.OutlookForWindows_8wekyb3d8bbwe!Microsoft.OutlookForWindows", "Microsoft.Office.OUTLOOK.EXE.15"]},
+  {"icon": "outlook", "name": "Outlook", "glyph": "mail", "tile": "navy", "accent": [1], "exe": ["olk.exe", "outlook.exe"], "appId": ["Microsoft.OutlookForWindows_8wekyb3d8bbwe!Microsoft.OutlookforWindows", "Microsoft.Office.OUTLOOK.EXE.15"]},
   {"icon": "uhr", "glyph": "clock", "tile": "dark", "accent": [0], "exe": [], "appId": ["Microsoft.WindowsAlarms_8wekyb3d8bbwe!App"]},
   {"icon": "kamera", "glyph": "camera", "tile": "teal", "accent": [1], "exe": [], "appId": ["Microsoft.WindowsCamera_8wekyb3d8bbwe!App"]},
   {"icon": "medien", "glyph": "circle-play", "tile": "teal", "accent": [1], "exe": ["wmplayer.exe"], "appId": ["Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic", "Microsoft.Windows.MediaPlayer32"]},
@@ -65,7 +65,12 @@
   {"icon": "blender", "glyph": "blender", "tile": "teal", "accent": [], "exe": ["blender.exe", "blender-launcher.exe"], "appId": []},
   {"icon": "photoshop", "glyph": "adobephotoshop", "tile": "teal", "accent": [], "exe": ["Photoshop.exe"], "appId": []},
   {"icon": "acrobat", "glyph": "adobeacrobatreader", "tile": "dark", "accent": [], "exe": ["Acrobat.exe", "AcroRd32.exe"], "appId": []},
-  {"icon": "claude", "glyph": "anthropic", "tile": "dark", "accent": [], "exe": ["claude.exe"], "appId": ["com.squirrel.AnthropicClaude.claude"]},
-  {"icon": "chatgpt", "glyph": "openai", "tile": "dark", "accent": [], "exe": ["ChatGPT.exe"], "appId": ["OpenAI.ChatGPT-Desktop_2p2nqsd0c76g0!ChatGPT"]},
-  {"icon": "windhawk", "glyph": "eye", "tile": "dark", "accent": [1], "exe": ["windhawk.exe"], "appId": ["RamenSoftware.Windhawk"]}
+  {"icon": "claude", "name": "Claude", "glyph": "claude", "tile": "dark", "accent": [], "exe": ["claude.exe"], "appId": ["com.squirrel.AnthropicClaude.claude"]},
+  {"icon": "chatgpt", "name": "ChatGPT", "glyph": "openai", "tile": "dark", "accent": [], "exe": ["ChatGPT.exe"], "appId": ["OpenAI.ChatGPT-Desktop_2p2nqsd0c76g0!ChatGPT"]},
+  {"icon": "windhawk", "glyph": "eye", "tile": "dark", "accent": [1], "exe": ["windhawk.exe"], "appId": ["RamenSoftware.Windhawk"]},
+  {"icon": "snapchat", "name": "Snapchat", "glyph": "snapchat", "tile": "navy", "accent": [], "exe": ["Snapchat.exe"], "appId": ["SnapInc.Snapchat_k1zn018256b8e!App"]},
+  {"icon": "wooting", "name": "Wootility", "glyph": "keyboard", "tile": "dark", "accent": [], "exe": ["Wootility.exe"], "appId": []},
+  {"icon": "surfshark", "name": "Surfshark", "glyph": "surfshark", "tile": "teal", "accent": [], "exe": ["Surfshark.exe"], "appId": []},
+  {"icon": "wallpaper-engine", "name": "Wallpaper Engine", "glyph": "wallpaper", "tile": "teal", "accent": [], "exe": ["ui32.exe", "wallpaper32.exe", "wallpaper64.exe"], "appId": []},
+  {"icon": "task-view", "glyph": "gallery-thumbnails", "tile": "dark", "accent": [0], "exe": [], "appId": []}
 ]
