@@ -18,12 +18,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Einstellungen
+          - name: Settings
             run: tests\test-roundtrip.ps1 -Screenshots "$env:RUNNER_TEMP\screens"
-          - name: Glas-Look
+          - name: Glass look
             run: tests\test-windhawk.ps1
-          - name: Glas-Look mit eigenem Windhawk
+          - name: Glass look with own Windhawk
             run: tests\test-windhawk.ps1 -Existing
+          - name: Update from the German version
+            run: tests\test-upgrade.ps1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

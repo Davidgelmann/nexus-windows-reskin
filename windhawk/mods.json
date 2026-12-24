@@ -9,7 +9,7 @@
       "id": "windows-11-taskbar-styler",
       "version": "1.11.2",
       "include": "explorer.exe",
-      "settings": "1-taskleiste.yaml",
+      "settings": "1-taskbar.yaml",
       "defaults": { "clickThroughTaskbar": 0, "xamlDiagnosticsHandling": "alert", "themeResourceVariables[0]": "" },
       "dll": "F4463E1176D063B1C659A58CD63620B3955DEED269EB84DBA4C00FF5F0E93495",
       "source": "91FF9039DFB79DD0C838DDAB448329C7C5A8FEA48919F3E6363387D3E2380E23"
@@ -18,7 +18,7 @@
       "id": "windows-11-start-menu-styler",
       "version": "1.8",
       "include": "StartMenuExperienceHost.exe|SearchHost.exe|SearchApp.exe",
-      "settings": "2-startmenue.yaml",
+      "settings": "2-start-menu.yaml",
       "defaults": { "theme": "", "disableNewStartMenuLayout": "", "themeResourceVariables[0]": "", "webContentStyles[0].target": "", "webContentStyles[0].styles[0]": "", "webContentCustomJs": "" },
       "dll": "3C4BDE0F0F13C1AC4D151AAC0E793016E0B7FF4A1B68C8C5D73AA33D1CAAF47A",
       "source": "23CC778D1A99802F0D1A1838176704A2EF9FD4DFBE9821E74AB25F8FA86EB0D5"
@@ -27,7 +27,7 @@
       "id": "windows-11-notification-center-styler",
       "version": "1.8",
       "include": "ShellExperienceHost.exe|ShellHost.exe",
-      "settings": "3-benachrichtigungen.yaml",
+      "settings": "3-notifications.yaml",
       "defaults": { "theme": "", "themeResourceVariables[0]": "" },
       "dll": "8928276296F1AB2CF55C8AFFFCCFC9C663519F21814EA80F32C4F0E6CDE4239B",
       "source": "BDE7D763E1D2E2F0BE98C6CA6D85D65796975D6005405C5BDB388F565075D1AC"
@@ -36,7 +36,7 @@
       "id": "taskbar-icon-size",
       "version": "1.3.11",
       "include": "explorer.exe",
-      "settings": "4-dockhoehe.yaml",
+      "settings": "4-dock-height.yaml",
       "defaults": {},
       "dll": "08465FDBA44F98D4DDAAA6FC02CCBB61A4D6AC29540DF051CFBB86B4081DD51A",
       "source": "0EF2201C39EC4E396503509B218768ABF25D98F09CAFA013D32E865A934BDB1F"
@@ -45,7 +45,7 @@
       "id": "icon-resource-redirect",
       "version": "1.3",
       "include": "explorer.exe|StartMenuExperienceHost.exe|SearchHost.exe",
-      "settings": "5-symbole.yaml",
+      "settings": "5-icons.yaml",
       "defaults": {"iconTheme": "", "disableThumbnails": 0, "allResourceRedirect": 0, "themePaths[0]": "", "themeFolder": ""},
       "dll": "16C7AAA14837F0248CD86CB31B7313A7F7618737E7DB3F464FE77DC450BA58E9",
       "source": "A4311649382BC49D7435B673C10ACB1C44C685E37E2048BD7C68C0F844C05BD5"
@@ -54,7 +54,7 @@
       "id": "taskbar-dock-animation",
       "version": "1.9.3",
       "include": "explorer.exe",
-      "settings": "6-dockanimation.yaml",
+      "settings": "6-dock-animation.yaml",
       "defaults": {},
       "dll": "F98085AECA850771F54CA3B6734CBBBA06AE224C8E2733C08DF65A241A110C7B",
       "source": "7C8235F986FE95045919BC706909C4B340734BE49199AAF9FBCA2E687CE5DEEE"
@@ -63,7 +63,7 @@
       "id": "smooth-scroll-win32",
       "version": "1.0.6",
       "include": "explorer.exe",
-      "settings": "7-scrollen.yaml",
+      "settings": "7-scrolling.yaml",
       "defaults": {},
       "dll": "ADFA05B1F5211B86ED7F0EFFAF86566EB016C31C7404B5C3A571ABDAA088DD2F",
       "source": "4475DA74679013875DF0E18D1EB599AD4F76892248E4F7987255AEDAD20FCBF9"
@@ -81,7 +81,7 @@
       "id": "windows-animations",
       "version": "1.3.7",
       "include": "explorer.exe|notepad.exe|mspaint.exe|win32calc.exe|SnippingTool.exe|WindowsTerminal.exe|regedit.exe|outlook.exe|olk.exe|WINWORD.EXE|EXCEL.EXE|POWERPNT.EXE|ONENOTE.EXE|ms-teams.exe|msedge.exe|chrome.exe|firefox.exe|brave.exe|opera.exe|vivaldi.exe|Code.exe|Discord.exe|Spotify.exe|WhatsApp.exe|Telegram.exe|Signal.exe|slack.exe|Zoom.exe|thunderbird.exe|vlc.exe|Notion.exe|Obsidian.exe|GitHubDesktop.exe|notepad++.exe|7zFM.exe|WinSCP.exe|gimp-3.exe|gimp-3.0.exe|gimp-2.10.exe|blender.exe|Photoshop.exe|Acrobat.exe|AcroRd32.exe|claude.exe|ChatGPT.exe",
-      "settings": "9-fenster.yaml",
+      "settings": "9-windows.yaml",
       "defaults": {},
       "dll": "EE091229BE0841B355F251571B4BD258CB6EA0A3846CEB06AD4432BF058D0323",
       "source": "21815BC117F364DA38C64AB051DA50B6BDA91524399DBFCE2D2CE5C02D289075"
@@ -90,7 +90,7 @@
       "id": "windows-11-file-explorer-styler",
       "version": "1.7.2",
       "include": "explorer.exe",
-      "settings": "10-explorer-glas.yaml",
+      "settings": "10-explorer-glass.yaml",
       "defaults": { "styleConstants[0]": "", "themeResourceVariables[0]": "" },
       "dll": "FD46BFB0BC486D82BE4F65A760D0C5A148382AD0953DB6B6488F6339DFFF4F46",
       "source": "0EBCADED0BCC97B13AAAD4BE192A5890BAAB8887AA3C9FC11B903AC47276AA00"
@@ -99,7 +99,7 @@
       "id": "windows-11-settings-styler",
       "version": "1.2.1",
       "include": "SystemSettings.exe",
-      "settings": "11-einstellungen.yaml",
+      "settings": "11-settings.yaml",
       "defaults": { "theme": "", "themeResourceVariables[0]": "" },
       "dll": "C53DCA669FA46122C3342BA61F13E64E40A00CE919A4F5412102463528EC5603",
       "source": "0F83FD190ADC2089E068B517694FBE180BB4E81BE89D688F5A165718C7B9BE2E"
@@ -117,7 +117,7 @@
       "id": "nexus-start-animation",
       "version": "1.0",
       "include": "StartMenuExperienceHost.exe",
-      "settings": "13-startanimation.yaml",
+      "settings": "13-start-animation.yaml",
       "defaults": {},
       "dll": "21712d68e74c66566d241341401c859095fca22f2b7dc82538e05dbd4041889b",
       "source": "82fbbe6640ab3cd20cdcdf136cfbace98aaa33ad9ee0161ad39638310d399763"

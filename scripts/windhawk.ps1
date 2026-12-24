@@ -1,14 +1,15 @@
 ﻿<#
 .SYNOPSIS
-    Richtet Windhawk für den Glas-Look ein oder stellt den vorherigen Stand her.
+    Sets up Windhawk for the glass look or restores the previous state.
 .DESCRIPTION
-    Wird von nexus-reskin.ps1 mit Administratorrechten gestartet. Geladen werden nur
-    die Dateien aus windhawk\mods.json: Windhawk von GitHub und zwölf Mods von
-    mods.windhawk.net. Ein eigener Mod liegt in windhawk\eigene bei. Stimmt eine Prüfsumme (SHA-256) nicht, bricht das Skript ab.
+    Started by nexus-reskin.ps1 with administrator rights. It only downloads the files
+    listed in windhawk\mods.json: Windhawk from GitHub and twelve mods from
+    mods.windhawk.net. One mod of our own is included in windhawk\own. If a checksum
+    (SHA-256) does not match, the script stops.
 
-    Richtet dieses Skript Windhawk neu ein, darf Windhawk nur in die Programme, die in
-    mods.json bei include stehen. Spiele, ihre Starter und Anti-Cheat-Programme bleiben unberührt. Ein schon
-    vorhandenes Windhawk behält seine eigenen Einstellungen und Mods.
+    If this script installs Windhawk, Windhawk may only load into the programs listed
+    under include in mods.json. Games, their launchers and anti-cheat programs are not
+    touched. A Windhawk that is already installed keeps its own settings and mods.
 #>
 [CmdletBinding()]
 param(
@@ -48,7 +49,7 @@ function Get-WindhawkFolder {
 function Test-Hash([string]$File, [string]$Hash) {
     if ((Get-FileHash -LiteralPath $File -Algorithm SHA256).Hash -ne $Hash) {
         Remove-Item -LiteralPath $File -Force
-        throw "Die Prüfsumme stimmt nicht: $(Split-Path -Leaf $File)"
+        throw "The checksum does not match: $(Split-Path -Leaf $File)"
     }
 }
 
@@ -58,7 +59,7 @@ function Get-Verified([string]$Url, [string]$Hash, [string]$Target) {
 }
 
 function Read-Template([string]$File) {
-    # Liest nur die einfache Form der eigenen Vorlagen und macht daraus die Namen, unter denen Windhawk speichert.
+    # Reads only the simple form of our own templates and turns it into the names Windhawk uses for storage.
     $settings = [ordered]@{}
     $list = ''; $target = -1; $count = 0
     foreach ($line in [IO.File]::ReadAllLines($File)) {
@@ -71,7 +72,7 @@ function Read-Template([string]$File) {
         elseif ($line -match '^    redirect: (.+)$') { $name = "${list}[$target].redirect"; $value = $Matches[1] }
         elseif ($line -match '^  (\w+): (.+)$') { $name = "$list.$($Matches[1])"; $value = $Matches[2] }
         elseif ($line -match '^  - (.+)$') { $name = "${list}[$count]"; $value = $Matches[1]; $count++ }
-        else { throw "Unerwartete Zeile in ${File}: $line" }
+        else { throw "Unexpected line in ${File}: $line" }
         if ($value -match "^'(.*)'$") { $value = $Matches[1].Replace("''", "'") }
         $settings[$name] = if ($value -match '^\d+$' -and $name -notmatch '\[') { [int]$value } else { $value }
     }
@@ -82,7 +83,7 @@ function Set-ModSettings([string]$Id, $Settings) {
     $key = "$Engine\Mods\$Id"
     if (Test-Path "$key\Settings") { Remove-Item "$key\Settings" -Recurse -Force }
     $null = New-Item "$key\Settings" -Force
-    # Eckige Klammern in Namen sind für PowerShell Platzhalter, deshalb direkt über .NET.
+    # Square brackets in names are wildcards for PowerShell, so use .NET directly.
     $handle = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SOFTWARE\Windhawk\Engine\Mods\$Id\Settings", $true)
     try {
         foreach ($name in $Settings.Keys) {
@@ -90,7 +91,7 @@ function Set-ModSettings([string]$Id, $Settings) {
             $handle.SetValue($name, $Settings[$name], [Microsoft.Win32.RegistryValueKind]$kind)
         }
     } finally { $handle.Close() }
-    # An diesem Wert erkennt Windhawk, dass es die Einstellungen neu laden muss.
+    # This value tells Windhawk to reload the settings.
     $now = [int]([DateTimeOffset]::UtcNow.ToUnixTimeSeconds() -band 0x7fffffff)
     $null = New-ItemProperty $key 'SettingsChangeTime' -Value $now -PropertyType DWord -Force
 }
@@ -116,30 +117,30 @@ function Install-Windhawk([string]$Temp) {
         $allowed = @("$($settings.Include)" -split '\|' | Where-Object { $_ })
         $new = @($Programs -split '\|' | Where-Object { $allowed -notcontains $_ })
         if ($script:State.installedWindhawk -and $settings.Exclude -eq '*' -and $new.Count) {
-            # Von diesem Skript begrenzt: neue Programme ergänzen, eigene Einträge des Benutzers behalten.
+            # Limited by this script: add new programs, keep the user's own entries.
             $null = New-ItemProperty "$Engine\Settings" 'Include' -Value (($allowed + $new) -join '|') -PropertyType String -Force
             Restart-Service Windhawk -Force
-            Write-Log "Windhawk darf jetzt in $($allowed.Count + $new.Count) Programme"
-        } else { Write-Log 'Windhawk ist schon da und behält seine Einstellungen' }
+            Write-Log "Windhawk may now load into $($allowed.Count + $new.Count) programs"
+        } else { Write-Log 'Windhawk is already installed and keeps its settings' }
         return
     }
-    if (Get-Process windhawk -ErrorAction SilentlyContinue) { throw 'Eine portable Version von Windhawk läuft. Beende sie zuerst, zwei Versionen stören sich.' }
+    if (Get-Process windhawk -ErrorAction SilentlyContinue) { throw 'A portable version of Windhawk is running. Close it first, two versions interfere with each other.' }
     $setup = Join-Path $Temp 'windhawk_setup.exe'
     Get-Verified $Catalog.windhawk.url $Catalog.windhawk.sha256 $setup
     $script:State.installedWindhawk = $true
     Save-State
-    # Die Grenze steht schon vor dem ersten Start, damit Windhawk nie in ein Spiel gelangt.
+    # The limit is in place before the first start, so Windhawk never gets into a game.
     if (-not (Test-Path "$Engine\Settings")) { $null = New-Item "$Engine\Settings" -Force }
     Set-Limits
     $process = Start-Process $setup '/S /STANDARD' -PassThru -Wait
-    if ($process.ExitCode -ne 0 -or -not (Get-WindhawkFolder)) { throw "Windhawk ließ sich nicht installieren (Code $($process.ExitCode))." }
+    if ($process.ExitCode -ne 0 -or -not (Get-WindhawkFolder)) { throw "Windhawk could not be installed (code $($process.ExitCode))." }
     $settings = Get-ItemProperty "$Engine\Settings"
     if ($settings.Exclude -ne '*' -or $settings.Include -ne $Programs) {
         Set-Limits
         Restart-Service Windhawk -Force
     }
     Remove-Item -LiteralPath "$env:PUBLIC\Desktop\Windhawk.lnk" -Force -ErrorAction SilentlyContinue
-    Write-Log "Windhawk $($Catalog.windhawk.version) ist installiert"
+    Write-Log "Windhawk $($Catalog.windhawk.version) is installed"
 }
 
 function Install-Mod($Mod, [string]$Temp) {
@@ -165,7 +166,7 @@ function Install-Mod($Mod, [string]$Temp) {
     if (-not (Test-Path $key)) {
         $base = "https://mods.windhawk.net/mods/$($Mod.id)/$($Mod.version)"
         $dll = Join-Path $Temp "$($Mod.id).dll"; $source = Join-Path $Temp "$($Mod.id).wh.cpp"
-        $local = Join-Path $Root "windhawk\eigene\$($Mod.id)"
+        $local = Join-Path $Root "windhawk\own\$($Mod.id)"
         if (Test-Path -LiteralPath "$local.dll") {
             Copy-Item -LiteralPath "$local.dll" -Destination $dll
             Copy-Item -LiteralPath "$local.wh.cpp" -Destination $source
@@ -178,18 +179,18 @@ function Install-Mod($Mod, [string]$Temp) {
         $library = "$($Mod.id)_$($Mod.version)_$(Get-Random -Minimum 100000 -Maximum 999999).dll"
         Copy-Item -LiteralPath $dll -Destination "$Data\Engine\Mods\64\$library"
         Copy-Item -LiteralPath $source -Destination "$Data\ModsSource\$($Mod.id).wh.cpp" -Force
-        # Zuerst abgeschaltet anlegen, damit der Mod erst mit fertigen Einstellungen startet.
+        # Create it disabled first, so the mod only starts once its settings are complete.
         $null = New-Item $key -Force
         $values = [ordered]@{ Disabled = 1; Include = $Mod.include; Exclude = ''; Architecture = 'x86-64'; Version = $Mod.version; LibraryFileName = $library }
         foreach ($name in $values.Keys) { $null = New-ItemProperty $key $name -Value $values[$name] -PropertyType $(if ($name -eq 'Disabled') { 'DWord' } else { 'String' }) -Force }
     }
     Set-ModSettings $Mod.id $settings
     $null = New-ItemProperty $key 'Disabled' -Value 0 -PropertyType DWord -Force
-    Write-Log "Mod $($Mod.id) ist eingerichtet"
+    Write-Log "Mod $($Mod.id) is set up"
 }
 
 function Copy-Libraries {
-    # Diese Bibliotheken legt Windhawk sonst selbst an, sobald man einen Mod über das Fenster installiert.
+    # Windhawk normally creates these libraries itself when a mod is installed through its window.
     $from = Join-Path (Get-WindhawkFolder) 'Compiler\x86_64-w64-mingw32\bin'
     $to = "$Data\Engine\Mods\64"
     $null = New-Item -ItemType Directory -Path $to -Force
@@ -200,8 +201,8 @@ function Copy-Libraries {
 }
 
 function Set-ShellIcons {
-    # Ordner, leere Datei und Laufwerk liest der Explorer schon beim Start, bevor der Icon-Mod da ist.
-    # Dafür gibt es in Windows eine eigene Einstellung. Sie gilt für alle Benutzer, deshalb liegen die Dateien in ProgramData.
+    # Explorer reads folder, blank file and drive at startup, before the icon mod is there.
+    # Windows has a setting for them. It applies to all users, so the files are in ProgramData.
     if (-not $script:State.PSObject.Properties['shellIcons']) {
         $old = @(foreach ($name in $ShellIcons.Keys) {
             $value = $null
@@ -232,12 +233,12 @@ function Restore-ShellIcons {
 }
 
 function Install-Glass {
-    if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Der Glas-Look ist nur für PCs mit Intel- oder AMD-Prozessor vorbereitet.' }
-    if ([Environment]::OSVersion.Version.Build -lt 22621) { throw 'Der Glas-Look braucht Windows 11 22H2 oder neuer.' }
+    if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'The glass look only supports PCs with an Intel or AMD processor.' }
+    if ([Environment]::OSVersion.Version.Build -lt 22621) { throw 'The glass look needs Windows 11 22H2 or later.' }
     if (Test-Path -LiteralPath $StateFile) { $script:State = [IO.File]::ReadAllText($StateFile) | ConvertFrom-Json }
     else { $script:State = [pscustomobject]@{ installedWindhawk = $false; mods = @() }; Save-State }
 
-    # In diesem Ordner dürfen andere Programme des Benutzers nichts austauschen.
+    # Other programs of the user cannot swap files in this folder.
     $temp = Join-Path $env:SystemRoot "Temp\nexus-$([guid]::NewGuid().ToString('N'))"
     $null = New-Item -ItemType Directory -Path $temp
     try {
@@ -249,7 +250,7 @@ function Install-Glass {
 }
 
 function Get-ShellMods {
-    # Namen der Mods, die der Explorer gerade geladen hat.
+    # Names of the mods Explorer has loaded right now.
     $names = foreach ($process in Get-Process explorer -ErrorAction SilentlyContinue) {
         try { $process.Modules | Where-Object { $_.FileName -like "$Data\Engine\Mods\64\*" } | ForEach-Object { $_.ModuleName } } catch { }
     }
@@ -265,19 +266,19 @@ function Wait-ShellMod([int]$Seconds) {
 }
 
 function Confirm-Shell {
-    # Prüft, ob die Mods wirklich ankommen und ob der Explorer damit stabil läuft.
+    # Checks whether the mods really arrive and whether Explorer runs stably with them.
     $safe = Get-ItemProperty 'HKLM:\SOFTWARE\Windhawk\Settings' -ErrorAction SilentlyContinue
     if ($null -ne $safe -and $safe.PSObject.Properties['SafeMode'] -and $safe.SafeMode) {
-        Write-Log 'Achtung: Windhawk läuft im abgesicherten Modus und lädt keine Mods. Er lässt sich im Fenster von Windhawk beenden.'
+        Write-Log 'Warning: Windhawk is running in safe mode and does not load mods. You can leave safe mode in the Windhawk window.'
         return
     }
     if ((Get-Service Windhawk).Status -ne 'Running') { Start-Service Windhawk }
     if (-not (Wait-ShellMod 20)) {
-        Write-Log 'Der Explorer hat die Mods noch nicht geladen und wird einmal neu gestartet'
+        Write-Log 'Explorer has not loaded the mods yet and is restarted once'
         Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
         $null = Wait-ShellMod 30
     }
-    # Stürzt der Explorer mit einem Mod immer wieder ab, laufen nach jedem Neustart nur neue Prozesse.
+    # If Explorer keeps crashing with a mod, only new processes are running after each restart.
     $restarts = 0; $known = @()
     for ($i = 0; $i -lt 45; $i++) {
         $now = @(Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
@@ -291,21 +292,21 @@ function Confirm-Shell {
     $shell = @($Catalog.mods | Where-Object { $_.include -split '\|' -contains 'explorer.exe' })
     if ($restarts -ge 2) {
         foreach ($mod in $shell) { $null = New-ItemProperty "$Engine\Mods\$($mod.id)" 'Disabled' -Value 1 -PropertyType DWord -Force }
-        Write-Log 'Achtung: Der Explorer ist mit den Mods mehrmals abgestürzt. Die Mods für Taskleiste und Explorer sind deshalb wieder abgeschaltet.'
+        Write-Log 'Warning: Explorer crashed several times with the mods. The mods for the taskbar and Explorer are therefore turned off again.'
         return
     }
     $loaded = Get-ShellMods
     $missing = @($shell | Where-Object { $id = $_.id; -not @($loaded | Where-Object { $_ -like "${id}_*" }).Count } | ForEach-Object { $_.id })
     if ($missing.Count -eq $shell.Count) {
-        # Steckt Windhawk selbst im Explorer, liegt es an den Mods, sonst an etwas, das Windhawk aussperrt.
+        # If Windhawk itself is in Explorer, the mods are the cause. Otherwise something keeps Windhawk out.
         $engine = @(Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Modules.FileName } catch { } } | Where-Object { $_ -like '*\Windhawk\Engine\*\windhawk.dll' })
-        if ($engine.Count) { Write-Log 'Achtung: Windhawk läuft im Explorer, aber keiner der Mods startet auf deiner Windows-Version.' }
-        else { Write-Log "Achtung: Windhawk kommt nicht in den Explorer. Vermutlich blockiert ein Schutzprogramm oder ein Anti-Cheat-System das Programm (Dienst: $((Get-Service Windhawk).Status))." }
+        if ($engine.Count) { Write-Log 'Warning: Windhawk is running in Explorer, but none of the mods start on your Windows version.' }
+        else { Write-Log "Warning: Windhawk cannot get into Explorer. Security software or an anti-cheat system is probably blocking it (service: $((Get-Service Windhawk).Status))." }
     }
-    elseif ($missing.Count) { Write-Log "Achtung: Diese Mods laufen auf deiner Windows-Version nicht: $($missing -join ', ')" }
-    else { Write-Log "Der Explorer hat alle $($shell.Count) Mods geladen" }
+    elseif ($missing.Count) { Write-Log "Warning: These mods do not run on your Windows version: $($missing -join ', ')" }
+    else { Write-Log "Explorer has loaded all $($shell.Count) mods" }
     $symbols = @(Get-ChildItem "$Data\Engine\Symbols" -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
-    Write-Log "Symboldateien von Microsoft: $(if ($symbols.Count) { $symbols -join ', ' } else { 'noch keine' })"
+    Write-Log "Symbol files from Microsoft: $(if ($symbols.Count) { $symbols -join ', ' } else { 'none yet' })"
 }
 
 function Remove-Mod($Record) {
@@ -316,7 +317,7 @@ function Remove-Mod($Record) {
         if ($null -ne $Record.settings) { foreach ($property in $Record.settings.PSObject.Properties) { $settings[$property.Name] = $property.Value } }
         Set-ModSettings $Record.id $settings
         $null = New-ItemProperty $key 'Disabled' -Value ([int]$Record.disabled) -PropertyType DWord -Force
-        Write-Log "Mod $($Record.id) hat wieder deine früheren Einstellungen"
+        Write-Log "Mod $($Record.id) has your previous settings again"
         return
     }
     if (Test-Path $key) {
@@ -326,7 +327,7 @@ function Remove-Mod($Record) {
     }
     if (Test-Path "$Engine\ModsWritable\$($Record.id)") { Remove-Item "$Engine\ModsWritable\$($Record.id)" -Recurse -Force }
     Remove-Item -LiteralPath "$Data\ModsSource\$($Record.id).wh.cpp" -Force -ErrorAction SilentlyContinue
-    Write-Log "Mod $($Record.id) ist entfernt"
+    Write-Log "Mod $($Record.id) is removed"
 }
 
 function Uninstall-Glass {
@@ -338,22 +339,22 @@ function Uninstall-Glass {
     $folder = Get-WindhawkFolder
     $others = @(Get-ChildItem "$Engine\Mods" -ErrorAction SilentlyContinue)
     if ($script:State.installedWindhawk -and $folder -and $others.Count) {
-        Write-Log 'Windhawk bleibt, weil du eigene Mods darin hast'
+        Write-Log 'Windhawk stays because you have your own mods in it'
     } elseif ($script:State.installedWindhawk) {
         if ($folder) {
             Start-Process (Join-Path $folder 'uninstall.exe') '/S' -Wait
             for ($i = 0; $i -lt 60 -and (Get-WindhawkFolder); $i++) { Start-Sleep -Seconds 1 }
-            if (Get-WindhawkFolder) { throw 'Windhawk ließ sich nicht deinstallieren. Bitte unter Einstellungen > Apps entfernen.' }
+            if (Get-WindhawkFolder) { throw 'Windhawk could not be uninstalled. Please remove it under Settings > Apps.' }
             Start-Sleep -Seconds 2
         }
         if (Test-Path 'HKLM:\SOFTWARE\Windhawk') { Remove-Item 'HKLM:\SOFTWARE\Windhawk' -Recurse -Force }
-        # Bibliotheken können noch kurz geladen sein.
+        # Libraries may still be loaded for a moment.
         for ($i = 0; $i -lt 10 -and (Test-Path -LiteralPath $Data); $i++) {
             Remove-Item -LiteralPath $Data -Recurse -Force -ErrorAction SilentlyContinue
             if (Test-Path -LiteralPath $Data) { Start-Sleep -Seconds 1 }
         }
-        if (Test-Path -LiteralPath $Data) { Write-Log "Reste in $Data sind noch in Benutzung und können nach einem Neustart gelöscht werden" }
-        Write-Log 'Windhawk ist deinstalliert'
+        if (Test-Path -LiteralPath $Data) { Write-Log "Leftovers in $Data are still in use and can be deleted after a restart" }
+        Write-Log 'Windhawk is uninstalled'
     }
     foreach ($record in $script:State.mods) {
         if (-not $record.existed) { Get-ChildItem "$Data\Engine\Mods\64\$($record.id)_*.dll" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue }
@@ -367,6 +368,6 @@ try {
     if ($Action -eq 'Install') { Install-Glass; Confirm-Shell } else { Uninstall-Glass }
     exit 0
 } catch {
-    Write-Log "Fehler: $($_.Exception.Message)"
+    Write-Log "Error: $($_.Exception.Message)"
     exit 1
 }

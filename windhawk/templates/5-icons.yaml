@@ -1,7 +1,7 @@
 redirectionResourcePaths:
   - original: '%SystemRoot%\System32\imageres.dll'
-    redirect: '%ORDNER%\assets\icons\nexus-symbole.dll'
+    redirect: '%FOLDER%\assets\icons\nexus-icons.dll'
   - original: '%SystemRoot%\System32\shell32.dll'
-    redirect: '%ORDNER%\assets\icons\nexus-shell.dll'
+    redirect: '%FOLDER%\assets\icons\nexus-shell.dll'
   - original: '%SystemRoot%\System32\zipfldr.dll'
-    redirect: '%ORDNER%\assets\icons\zip.ico'
+    redirect: '%FOLDER%\assets\icons\zip.ico'

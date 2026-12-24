@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Erzeugt Icons, Mauszeiger, Sperrbilder und das Startsymbol des Windows-Reskins.
+"""Builds the icons, cursors, lock screens and Start icon of the Windows reskin.
 
-Farben und Logo stammen aus nexus-os. Die Originale in source/nexus-os werden nur
-gelesen. Aufruf: python3 source/build_assets.py
-Benötigt: pip install cairosvg pillow, dazu llvm-rc und lld-link aus LLVM
+Colors and logo come from nexus-os. The originals in source/nexus-os are only read.
+Usage: python3 source/build_assets.py
+Needs: pip install cairosvg pillow, plus llvm-rc and lld-link from LLVM
 """
 import io
 import json
@@ -23,12 +23,12 @@ KIT = HERE.parent
 ORIGINALS = HERE / "nexus-os"
 ASSETS = KIT / "assets"
 
-# Farbrollen aus DarkPalette.qml und LightPalette.qml.
+# Color roles from DarkPalette.qml and LightPalette.qml.
 INK, PANEL, HOVER = "#0f1416", "#182023", "#222c30"
 LIGHT, MUTED, EDGE = "#edf2f3", "#a5b3b9", "#73848b"
 TEAL, TEAL_DEEP, RIBBON = "#56cfc4", "#0b6e69", "#0c454e"
 DANGER = "#b3261e"
-# Das Blau des Hintergrundbilds, aufgehellt, damit kleine Symbole auch auf Dunkel zu sehen sind.
+# The blue of the wallpaper, lightened so that small icons are visible on dark as well.
 BLUE, BLUE_DEEP = "#7d9bff", "#4460cc"
 
 
@@ -42,7 +42,7 @@ def render(source, pixels):
 
 
 def dib(image):
-    """32-Bit-Bitmap mit Maske, wie .ico und .cur sie erwarten."""
+    """A 32-bit bitmap with mask, as .ico and .cur expect it."""
     w, h = image.size
     r, g, b, a = image.transpose(Image.Transpose.FLIP_TOP_BOTTOM).split()
     pixels = Image.merge("RGBA", (b, g, r, a)).tobytes()
@@ -58,7 +58,7 @@ def dib(image):
 
 
 def container(images, hotspot=None, packed=False):
-    """Baut eine .ico-Datei oder, mit hotspot in Bruchteilen der Größe, eine .cur-Datei."""
+    """Builds an .ico file or, with hotspot as fractions of the size, a .cur file."""
     kind = 1 if hotspot is None else 2
     head, blobs, offset = struct.pack("<HHH", 0, kind, len(images)), b"", 6 + 16 * len(images)
     for image in images:
@@ -81,13 +81,13 @@ def chunk(name, data):
 
 
 def animation(frames, jiffies):
-    """Baut eine .ani-Datei. Ein Jiffy ist 1/60 Sekunde."""
+    """Builds an .ani file. One jiffy is 1/60 of a second."""
     header = struct.pack("<9I", 36, len(frames), len(frames), 0, 0, 0, 0, jiffies, 1)
     body = b"ACON" + chunk(b"anih", header) + chunk(b"LIST", b"fram" + b"".join(chunk(b"icon", f) for f in frames))
     return b"RIFF" + struct.pack("<I", len(body)) + body
 
 
-# --- Icons, 256er Raster -----------------------------------------------------
+# --- Icons, 256 grid ---------------------------------------------------------
 
 DEFS = f"""<defs>
 <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{HOVER}"/><stop offset="1" stop-color="{INK}"/></linearGradient>
@@ -104,7 +104,7 @@ FOLDER = """<path d="M4 58a26 26 0 0 1 26-26h62a26 26 0 0 1 19 8l20 20h95a26 26 
 
 
 def mark(x, y, scale):
-    """Das N aus nexus-mark.svg, unverändert, nur verschoben und skaliert."""
+    """The N from nexus-mark.svg, unchanged, only moved and scaled."""
     text = (ORIGINALS / "logos/nexus-mark.svg").read_text()
     inner = re.sub(r"<title>.*?</title>|<!--.*?-->", "", re.search(r"<svg[^>]*>(.*)</svg>", text, re.S)[1])
     return f'<g transform="translate({x} {y}) scale({scale}) translate(-128 -128)">{inner}</g>'
@@ -129,15 +129,15 @@ ICONS = {
 }
 ICON_SIZES = (16, 20, 24, 32, 40, 48, 64, 96, 256)
 
-# --- App-Icons, 256er Raster --------------------------------------------------
+# --- App icons, 256 grid ------------------------------------------------------
 
-# Die Kachel stammt aus nexus-logo.svg, Blau und Petrol aus dem Hintergrundbild.
+# The tile comes from nexus-logo.svg, blue and teal from the wallpaper.
 TILES = {"dark": (HOVER, INK), "navy": ("#2b3f80", "#121b38"), "teal": ("#14716c", "#0a3239")}
 APP_SIZES = (16, 20, 24, 32, 40, 48, 64, 256)
 
 
 def glyph(name, accent):
-    """Ein Zeichen aus source/glyphs: Linien von Lucide oder Marken von Simple Icons."""
+    """A symbol from source/glyphs: lines from Lucide or brands from Simple Icons."""
     text = (HERE / f"glyphs/{name}.svg").read_text()
     parts = re.findall(r"<(?:path|rect|circle|line|polyline|polygon|ellipse)\b[^>]*?/>", text, re.S)
     if "lucide" not in text:
@@ -174,7 +174,7 @@ def build_apps():
         (folder / f"{app['icon']}.png").write_bytes(png(render(source, 128)))
 
 
-# --- Symbole des Explorers ----------------------------------------------------
+# --- Explorer icons -----------------------------------------------------------
 
 SHELL_SIZES = (16, 20, 24, 32, 40, 48, 64, 96, 256)
 MONITOR = f"""<path d="M100 190h56l10 40H90z" fill="{MUTED}"/><rect x="62" y="218" width="132" height="24" rx="12" fill="{MUTED}"/>
@@ -208,13 +208,13 @@ def symbol(name):
 
 
 def on_folder(name):
-    """Ein Ordner mit einem Zeichen von Lucide."""
+    """A folder with a symbol from Lucide."""
     return (FOLDER + f'<g transform="translate(128 154) scale(5) translate(-12 -12)" fill="none" stroke="{INK}"'
             f' stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">{symbol(name)}</g>')
 
 
 def pair(name):
-    """Klein nur das Zeichen, groß der Ordner damit."""
+    """Small sizes show only the symbol, large ones the folder with it."""
     return (f'<g transform="translate(128 128) scale(11) translate(-12 -12)" fill="none" stroke="#35b0a6" stroke-width="2.8"'
             f' stroke-linecap="round" stroke-linejoin="round">{symbol(name)}</g>', on_folder(name))
 
@@ -227,8 +227,8 @@ def gear():
     return f'<g transform="translate(128 128) scale(9.5) translate(-12 -12)" fill="none" stroke="{TEAL_DEEP}" stroke-width="2.8">{symbol("settings")}</g>'
 
 
-# Nummern der Symbole in Windows. Ein Paar steht für: bis 24 Pixel, darüber.
-# Klein zeigt Windows bei Desktop, Downloads und Co. nur das Motiv. So bleibt es auch hier.
+# Icon numbers in Windows. A pair means: up to 24 pixels, above that.
+# In small sizes, Windows shows only the motif for Desktop, Downloads and so on. It is the same here.
 DESKTOP, DOWNLOADS, DOCUMENTS, PICTURES, SOUNDS, VIDEOS = (
     (MONITOR, on_folder("monitor")), (ARROW, on_folder("download")), (PAGE + LINES, on_folder("file-text")),
     (PICTURE, on_folder("image")), (MUSIC, on_folder("music")), (FILM, on_folder("clapperboard")))
@@ -245,7 +245,7 @@ SHELL32 = {1: PAGE, 4: FOLDER, 5: FOLDER, 9: DISK, 51380: HOUSE, 51586: GALLERY,
 
 
 def build_library(name, bodies):
-    """Baut eine Datei ohne Programmcode, nur mit Icons unter den Nummern von Windows."""
+    """Builds a file without program code, only with icons under the numbers of Windows."""
     with tempfile.TemporaryDirectory() as work:
         lines = []
         for number, body in bodies.items():
@@ -259,14 +259,14 @@ def build_library(name, bodies):
         shutil.copyfile(Path(work) / "icons.dll", ASSETS / f"icons/{name}.dll")
 
 
-# --- Mauszeiger, 32er Raster --------------------------------------------------
+# --- Cursors, 32 grid ---------------------------------------------------------
 
 CURSOR_SIZES = (32, 48, 64, 96, 128)
 ANIMATED_SIZES = (32, 48, 64)
 
 
 def line(path, width=2.0):
-    """Dunkle Linie mit heller Kante: auf jedem Untergrund sichtbar."""
+    """Dark line with a light edge: visible on any background."""
     common = f'd="{path}" fill="none" stroke-linecap="round" stroke-linejoin="round"'
     return f'<path {common} stroke="{LIGHT}" stroke-width="{width + 2.4}"/><path {common} stroke="{INK}" stroke-width="{width}"/>'
 
@@ -292,7 +292,7 @@ def hand():
 
 
 def ring(cx, cy, radius, width, phase):
-    """Drehender Bogen in der Akzentfarbe, denn er zeigt Aktivität."""
+    """Spinning arc in the accent color, because it shows activity."""
     length = 2 * math.pi * radius
     return f"""<circle cx="{cx}" cy="{cy}" r="{radius}" fill="none" stroke="{LIGHT}" stroke-width="{width + 1.8}"/>
 <circle cx="{cx}" cy="{cy}" r="{radius}" fill="none" stroke="{INK}" stroke-width="{width}"/>
@@ -330,7 +330,7 @@ ANIMATED = {
 
 
 def build_lockscreen(mode):
-    """Das Hintergrundbild mit dem Schriftzug aus dem Repository unten links."""
+    """The wallpaper with the wordmark from the repository at the bottom left."""
     picture = Image.open(ORIGINALS / f"wallpapers/nexus-{mode}.png").convert("RGB")
     logo = cairosvg.svg2png(url=str(ORIGINALS / f"logos/nexus-wordmark-{mode}.svg"), output_width=460)
     logo = Image.open(io.BytesIO(logo)).convert("RGBA")
@@ -351,7 +351,7 @@ def main():
     logo = (ORIGINALS / "logos/nexus-logo.svg").read_text()
     (ASSETS / "icons/nexus.ico").write_bytes(container([render(logo, n) for n in ICON_SIZES]))
     build_apps()
-    build_library("nexus-symbole", IMAGERES)
+    build_library("nexus-icons", IMAGERES)
     build_library("nexus-shell", SHELL32)
     for name, body in {"zip": ZIP, "document": PAGE, "drive": DISK}.items():
         (ASSETS / f"icons/{name}.ico").write_bytes(container([render(svg(DEFS + body, 256), n) for n in SHELL_SIZES], packed=True))

@@ -1,114 +1,117 @@
-# NEXUS für Windows
+# NEXUS for Windows
 
-Dieses Paket gestaltet Windows 11 nach dem Vorbild von
-[NEXUS OS](https://github.com/Davidgelmann/nexus-os). Es ist keine Kopie: Logo,
-Farben und Hintergrundbilder stammen von dort, Icons und Mauszeiger sind für dieses
-Projekt neu entstanden. Was woher kommt, steht unter
-[Was aus NEXUS OS stammt und was neu ist](#was-aus-nexus-os-stammt-und-was-neu-ist).
+This package styles Windows 11 after
+[NEXUS OS](https://github.com/Davidgelmann/nexus-os). It is not a copy: the logo,
+colors and wallpapers come from there, while the icons and cursors were made for this
+project. See [What comes from NEXUS OS and what is new](#what-comes-from-nexus-os-and-what-is-new)
+for the details.
 
-![Der dunkle Modus im Test auf Windows Server 2025](screenshot.png)
+![Dark mode, tested on Windows Server 2025](screenshot.png)
 
-![Der helle Modus im selben Test](screenshot-hell.png)
+![Light mode in the same test](screenshot-light.png)
 
-![Die App-Icons](app-icons.png)
+![The app icons](app-icons.png)
 
-![Die Explorer-Icons, dunkel und hell](explorer-icons.png)
+![The Explorer icons in dark and light mode](explorer-icons.png)
 
-![Die Mauszeiger auf dunklem und hellem Grund](mauszeiger.png)
+![The cursors on dark and light backgrounds](cursors.png)
 
-Die beiden Bildschirmfotos zeigen eine frühere Fassung. Einzelne Icons und der Rand
-der Taskleiste sehen inzwischen anders aus.
+The two screenshots show an earlier version. Some icons and the border of the taskbar
+look different now.
 
-## Was aus NEXUS OS stammt und was neu ist
+## What comes from NEXUS OS and what is new
 
-NEXUS OS hat bisher kein eigenes Icon-Set und keine eigenen Mauszeiger. Alles in
-dieser Richtung wurde hier neu gezeichnet und greift nur Farben und Logo auf.
+NEXUS OS does not have its own icon set or cursors yet. Everything of that kind was
+drawn for this project and only picks up the colors and the logo.
 
-| Teil | Herkunft |
+| Part | Origin |
 | --- | --- |
-| Logo, Schriftzug, Hintergrundbilder | Unverändert aus NEXUS OS, Originale in `source/nexus-os` |
-| Farben für hell und dunkel | Aus NEXUS OS. Das hellere Blau der Explorer-Icons ist neu und vom Hintergrundbild abgeleitet |
-| Sperrbildschirm, Startsymbol | Hier aus Hintergrundbild, Schriftzug und Logo zusammengesetzt |
-| Explorer-Icons: Ordner, Laufwerke, Dateitypen, Dieser PC, Papierkorb | Neu gezeichnet, Motive nach dem Vorbild von Windows. Einige Ordner tragen Zeichen von Lucide |
-| App-Icons | Neu zusammengestellt: Kachel im Stil des NEXUS-Logos, Zeichen von Lucide und Simple Icons |
-| Mauszeiger | Neu gezeichnet |
-| Schwebendes Dock und Glas | Idee aus NEXUS OS, für Windows mit Windhawk nachgebaut und angepasst |
-| Animationen von Fenstern, Startmenü und Listen | Eigene Auswahl für Windows, mit Mods anderer Entwickler und einer eigenen Erweiterung |
-| Schrift Inter | Aus dem Inter-Projekt, NEXUS OS nutzt sie ebenfalls |
+| Logo, wordmark, wallpapers | Unchanged from NEXUS OS, originals in `source/nexus-os` |
+| Colors for dark and light mode | From NEXUS OS. The lighter blue of the Explorer icons is new and derived from the wallpaper |
+| Lock screen, Start icon | Assembled here from the wallpaper, wordmark and logo |
+| Explorer icons: folders, drives, file types, This PC, Recycle Bin | Newly drawn, with motifs modeled on Windows. Some folders carry Lucide symbols |
+| App icons | Newly assembled: a tile in the style of the NEXUS logo with symbols from Lucide and Simple Icons |
+| Cursors | Newly drawn |
+| Floating dock and glass | Idea from NEXUS OS, rebuilt and adapted for Windows with Windhawk |
+| Animations of windows, Start menu and lists | Chosen for Windows, using mods by other developers and one extension of our own |
+| Inter typeface | From the Inter project, also used by NEXUS OS |
 
-## Installieren
+## Install
 
-1. Das Paket herunterladen und ganz entpacken, zum Beispiel nach `Downloads`.
-2. `Installieren.cmd` doppelklicken, **D** (dunkel) oder **H** (hell) wählen und
-   beim Glas-Look **J** (ja) oder **N** (nein). Bei Ja fragt Windows einmal nach
-   Administratorrechten.
-   Warnt Windows vor einer Datei aus dem Internet: **Weitere Informationen**,
-   dann **Trotzdem ausführen**.
-3. Einmal abmelden und wieder anmelden. Erst dann stimmen Schrift, Icons und
-   Titelzeilen überall.
+1. Download the package and extract all of it, for example to `Downloads`.
+2. Double-click `Install.cmd`. Choose **D** for dark or **L** for light, then **Y** (yes)
+   or **N** (no) for the glass look. **C** cancels. If you choose yes, Windows asks for
+   administrator rights once.
+   If Windows warns about a file from the internet, choose **More info** and then
+   **Run anyway**.
+3. Sign out and back in once. Only then are the font, icons and title bars right
+   everywhere.
 
-Zum Wechseln zwischen hell und dunkel `Installieren.cmd` noch einmal starten.
+To switch between dark and light, run `Install.cmd` again.
 
-Einzelne Bereiche lassen sich auslassen, hier Schrift und Icons:
+To update from an earlier version, including the German one with `Installieren.cmd`, run
+the new `Install.cmd`. The backup of your original settings is kept.
+
+You can skip individual parts, in this example the font and the icons:
 
 ```bat
 powershell -ExecutionPolicy Bypass -File scripts\nexus-reskin.ps1 -Mode Dark -Skip Fonts,Icons
 ```
 
-Möglich sind `Colors`, `Wallpaper`, `LockScreen`, `Cursors`, `Icons`, `Fonts`,
-`Taskbar`, `Terminal`, `Animations` und `Glass`.
+The available parts are `Colors`, `Wallpaper`, `LockScreen`, `Cursors`, `Icons`,
+`Fonts`, `Taskbar`, `Terminal`, `Animations` and `Glass`.
 
-## Rückgängig machen
+## Uninstall
 
-1. `Rueckgaengig.cmd` doppelklicken. Die Datei liegt auch in
-   `%LOCALAPPDATA%\NexusReskin`, falls der Download schon gelöscht ist.
-   Mit Glas-Look fragt Windows nach Administratorrechten.
-2. Einmal abmelden und wieder anmelden.
+1. Double-click `Uninstall.cmd`. If you already deleted the download, you
+   will also find the file in `%LOCALAPPDATA%\NexusReskin`.
+   With the glass look, Windows asks for administrator rights.
+2. Sign out and back in once.
 
-Das Skript stellt den Stand **vor der ersten Installation** wieder her. Was du
-danach an denselben Einstellungen geändert hast, geht dabei verloren. Fehlt das
-frühere Hintergrundbild, legt es eine Kopie davon in den Ordner Bilder. Windhawk wird mit entfernt, außer du
-hattest es schon vorher oder nutzt darin eigene Mods.
+The script restores the state from **before the first installation**. Anything you
+changed in the same settings afterwards is lost. If the previous wallpaper file is
+missing, the script puts a copy of it into your Pictures folder. Windhawk is removed
+too, unless you already had it or use your own mods in it.
 
-## Was sich ändert
+## What changes
 
-| Bereich | Mit `Installieren.cmd` | Grenze von Windows |
+| Area | With `Install.cmd` | Limits set by Windows |
 | --- | --- | --- |
-| Hintergrund, Sperrbildschirm | Bilder von NEXUS OS, beim Sperrbildschirm mit Schriftzug | Uhr und Aufbau des Sperrbildschirms sind fest |
-| Startmenü, Taskleiste | Mit Glas-Look: schwebendes Dock, Nexus-Logo als Startsymbol, Glas und runde Ecken. Ohne: Modus, Akzent, zentriert | Die Anordnung im Startmenü bleibt die von Windows |
-| Titelzeilen | Hintergrundfarbe von NEXUS OS | Form der Knöpfe ist fest. Programme mit eigener Titelzeile, etwa Browser, bleiben, wie sie sind |
-| Explorer, Einstellungen, Task-Manager | Modus, Akzent, Schrift in Listen. Mit Glas-Look: Fenster aus Glas | Aufbau und Symbole der Befehlsleiste sind fest |
-| Dialoge | Schrift und Farben der klassischen Dialoge | Moderne Dialoge behalten Segoe UI |
-| Benachrichtigungen | Modus und Akzent, mit Glas-Look auch Glas und runde Ecken | Aufbau ist fest |
-| Icons | Dieser PC, Benutzer, Netzwerk, Papierkorb. Mit Glas-Look auch Ordner, Laufwerke, häufige Dateitypen, die Leiste links im Explorer und 73 Apps, dazu „Aktive Anwendungen“ in der Taskleiste | Titelzeilen, Infobereich und nicht aufgeführte Apps behalten ihre Icons |
-| Animationen | Weiche Einblendungen, schneller öffnende Untermenüs. Mit Glas-Look: Icons im Dock wachsen unter der Maus, Ordner im Explorer gleiten herein, Listen scrollen weich, Fenster und Startmenü öffnen ruhiger | Schließen läuft wie bei Windows. Einstellungen, Store-Apps und Spiele öffnen wie bisher |
-| Mauszeiger | Alle 17 Rollen, scharf bis 400 % | |
-| Windows Terminal | Farbschemata „NEXUS Dark“ und „NEXUS Light“ zur Auswahl, Hintergrund aus Glas | |
-| Sounds | Nicht umgesetzt | NEXUS OS enthält keine |
+| Wallpaper, lock screen | Pictures from NEXUS OS, with the wordmark on the lock screen | The clock and layout of the lock screen are fixed |
+| Start menu, taskbar | With the glass look: floating dock, Nexus logo as the Start icon, glass and rounded corners. Without it: mode, accent color, centered | The Start menu keeps the Windows layout |
+| Title bars | Background color from NEXUS OS | The shape of the buttons is fixed. Programs with their own title bar, such as browsers, stay as they are |
+| File Explorer, Settings, Task Manager | Mode, accent color, font in lists. With the glass look: glass windows | The layout and symbols of the command bar are fixed |
+| Dialogs | Font and colors of classic dialogs | Modern dialogs keep Segoe UI |
+| Notifications | Mode and accent color, with the glass look also glass and rounded corners | The layout is fixed |
+| Icons | This PC, user folder, Network, Recycle Bin. With the glass look also folders, drives, common file types, the Explorer sidebar and 73 apps, plus Task View in the taskbar | Title bars, the notification area and apps not listed keep their icons |
+| Animations | Smooth fades, submenus that open faster. With the glass look: dock icons grow under the pointer, folders glide in, lists scroll smoothly, and windows and the Start menu open more calmly | Closing a window looks the same as in Windows. Settings, Store apps and games open as before |
+| Cursors | All 17 roles, sharp up to 400% | |
+| Windows Terminal | Color schemes "NEXUS Dark" and "NEXUS Light" to choose from, glass background | |
+| Sounds | Not included | NEXUS OS has none |
 
-### Ordner-Icon ohne Glas-Look
+### Folder icon without the glass look
 
-Ohne Windhawk lässt sich das gelbe Standard-Icon aller Ordner nicht ändern.
-Einzelne Ordner bekommen das Nexus-Icon so: Rechtsklick > **Eigenschaften** >
-**Anpassen** > **Anderes Symbol** und dann
-`%LOCALAPPDATA%\NexusReskin\assets\icons\folder.ico` wählen. Vor dem Entfernen des
-Reskins dort **Wiederherstellen** wählen.
+Without Windhawk, the yellow default icon of all folders cannot be changed. You can
+give the Nexus icon to individual folders: right-click > **Properties** >
+**Customize** > **Change Icon**, then choose
+`%LOCALAPPDATA%\NexusReskin\assets\icons\folder.ico`. Before you uninstall the reskin,
+choose **Restore Defaults** there.
 
-## Glas-Look mit Windhawk
+## Glass look with Windhawk
 
-Windows selbst kann Taskleiste, Startmenü und Benachrichtigungen nicht frei
-gestalten. [Windhawk](https://windhawk.net) kann es. Das ist ein quelloffenes
-Programm eines anderen Anbieters, das kleine Erweiterungen, sogenannte Mods, in
-laufende Programme lädt. Der Installer richtet es fertig ein:
+Windows itself does not allow free styling of the taskbar, Start menu and
+notifications. [Windhawk](https://windhawk.net) does. It is an open-source program by
+another developer that loads small extensions, called mods, into running programs. The
+installer sets it up for you:
 
-| Download | Version | Quelle |
+| Download | Version | Source |
 | --- | --- | --- |
 | Windhawk | 1.7.3 | github.com/ramensoftware/windhawk |
 | Windows 11 Taskbar Styler | 1.11.2 | mods.windhawk.net |
 | Windows 11 Start Menu Styler | 1.8 | mods.windhawk.net |
 | Windows 11 Notification Center Styler | 1.8 | mods.windhawk.net |
 | Taskbar height and icon size | 1.3.11 | mods.windhawk.net |
-| Resource Redirect (Icons) | 1.3 | mods.windhawk.net |
+| Resource Redirect (icons) | 1.3 | mods.windhawk.net |
 | Taskbar Dock Animation | 1.9.3 | mods.windhawk.net |
 | Smooth Scroll for Win32 | 1.0.6 | mods.windhawk.net |
 | File Explorer Content Animation | 1.0.4 | mods.windhawk.net |
@@ -117,110 +120,107 @@ laufende Programme lädt. Der Installer richtet es fertig ein:
 | Windows 11 Settings Styler | 1.2.1 | mods.windhawk.net |
 | Translucent Task Manager | 1.1 | mods.windhawk.net |
 
-Dazu kommt `nexus-start-animation` aus diesem Paket. Diese kleine Erweiterung
-verlängert nur die Animationen des Startmenüs. Ihr Quelltext liegt neben der
-fertigen Datei in `windhawk/eigene`.
+The package adds its own `nexus-start-animation`. This small extension only makes the
+Start menu animations longer. Its source code is next to the compiled file in
+`windhawk/own`.
 
-Windhawk lädt beim ersten Start außerdem Symboldateien von Microsoft. Bis dahin
-können Dockhöhe und Animationen kurz fehlen.
+On first start, Windhawk also downloads symbol files from Microsoft. Until they
+arrive, the dock height and some animations may be missing for a moment.
 
-- **Geprüfte Downloads:** Für jede Datei steht die Prüfsumme (SHA-256) in
-  `windhawk/mods.json`. Weicht eine ab, bricht die Einrichtung ab.
-- **Administratorrechte:** Windhawk läuft als Dienst. Windows fragt deshalb beim
-  Installieren, beim Wechseln des Modus und beim Entfernen nach.
-- **Spiele:** Ein neu installiertes Windhawk darf nur in Programme, die in
-  `windhawk/mods.json` stehen: die Windows-Oberfläche und bekannte Alltagsprogramme
-  wie Browser, Office und Discord. Spiele, Spiele-Launcher, Easy Anti-Cheat,
-  Riot Vanguard und FACEIT stehen nicht darin. Eine Garantie für jedes
-  Anti-Cheat-System ist das nicht, weil manche schon den Dienst bemerken können.
-- **Weitere Mods:** Brauchen sie andere Programme, gib diese in Windhawk unter
-  **Settings > Advanced settings > More advanced settings** frei.
-- **Windhawk schon vorhanden:** Deine Einstellungen und Mods bleiben. Nutzt du
-  einen der Mods bereits, bekommt er die Nexus-Werte. Beim Entfernen kommen
-  deine zurück.
+- **Verified downloads:** The checksum (SHA-256) of every file is in
+  `windhawk/mods.json`. If one does not match, the setup stops.
+- **Administrator rights:** Windhawk runs as a service. That is why Windows asks when
+  you install, switch modes or uninstall.
+- **Games:** A newly installed Windhawk may only load into programs listed in
+  `windhawk/mods.json`: the Windows interface and well-known everyday programs such as
+  browsers, Office and Discord. Games, game launchers, Easy Anti-Cheat, Riot Vanguard
+  and FACEIT are not on the list. This is no guarantee for every anti-cheat system,
+  because some may notice the service itself.
+- **More mods:** If they need other programs, allow those in Windhawk under
+  **Settings > Advanced settings > More advanced settings**.
+- **Windhawk already installed:** Your settings and mods stay. If you already use one
+  of these mods, it gets the Nexus values. Uninstalling brings yours back.
 
-Am Ende prüft der Installer, ob der Explorer die Mods geladen hat, und startet ihn
-neu. Offene Explorer-Fenster schließen sich dabei. Stürzt der Explorer dabei mehrmals ab, schaltet der Installer
-die Mods wieder ab. Was nicht geklappt hat, steht gelb am Ende des Fensters und in
-`%LOCALAPPDATA%\NexusReskin\backup\installation.log`.
+At the end, the installer checks whether Explorer has loaded the mods and restarts it.
+Open Explorer windows close when that happens. If Explorer crashes repeatedly, the
+installer turns the mods off again. Anything that did not work is shown in yellow at
+the end of the window and in `%LOCALAPPDATA%\NexusReskin\backup\installation.log`.
 
-Nach einem Windows-Update kann ein Mod ausfallen oder den Explorer stören. Dann den
-Mod in Windhawk abschalten oder `Rueckgaengig.cmd` starten. Reagiert die Taskleiste
-nicht, öffnet `Strg`+`Umschalt`+`Esc` den Task-Manager. Dort startet **Neuen Task
-ausführen** die Datei `%LOCALAPPDATA%\NexusReskin\Rueckgaengig.cmd`.
+After a Windows update, a mod may stop working or disturb Explorer. In that case, turn
+the mod off in Windhawk or run `Uninstall.cmd`. If the taskbar does not respond,
+`Ctrl`+`Shift`+`Esc` opens Task Manager. Use **Run new task** there to start
+`%LOCALAPPDATA%\NexusReskin\Uninstall.cmd`.
 
-### App-Icons
+### App icons
 
-Die Icons stammen nicht aus NEXUS OS. Sie zeigen vertraute Zeichen auf einer Kachel im
-Stil des NEXUS-Logos. Dunkle Kacheln
-stehen für System und Büro, blaue für Internet und Nachrichten, petrolfarbene für
-Medien und Spiele. Die Programme selbst werden nicht verändert.
+The icons do not come from NEXUS OS. They show familiar symbols on a tile in the style
+of the NEXUS logo. Dark tiles stand for system and office, blue ones for internet and
+messaging, teal ones for media and games. The programs themselves are not changed.
 
-`windhawk/apps.json` ordnet jedem Icon seine Programme zu. Eine weitere App kommt so
-dazu: `name.ico` und `name.png` (128 Pixel) in `assets/apps` legen, in `apps.json`
-eine Zeile mit `icon`, `exe` und `appId` ergänzen und `Installieren.cmd` starten. Die
-`appId` zeigt der Befehl `Get-StartApps` in PowerShell. Mit `name`, dem Namen im
-Startmenü, sucht der Installer sie selbst. Welche Programme in der Taskleiste noch
-ohne Nexus-Icon sind, steht am Ende in `installation.log`.
+`windhawk/apps.json` assigns programs to each icon. To add another app, put `name.ico`
+and `name.png` (128 pixels) into `assets/apps`, add a line with `icon`, `exe` and
+`appId` to `apps.json` and run `Install.cmd`. The PowerShell command
+`Get-StartApps` shows the `appId`. If you add `name`, the name in the Start menu, the
+installer finds the ID itself. `installation.log` lists the programs in your taskbar
+that do not have a Nexus icon yet.
 
-### Weniger Bewegung
+### Less motion
 
-Einzelne Animationen lassen sich in Windhawk abschalten: **Windows Animations**,
+You can turn off individual animations in Windhawk: **Windows Animations**,
 **Taskbar Dock Animation**, **Smooth Scroll for Win32**, **File Explorer Content
-Animation** oder `nexus-start-animation`. Die Dauer steht in deren Einstellungen. Der Entwickler
-der Dock-Animation nennt seinen Mod noch eine Testversion.
+Animation** or `nexus-start-animation`. For the window and Start menu animations, you
+can also change the duration in the mod's settings. The developer of the dock animation
+still calls that mod a test version.
 
-## Sicherheit
+## Safety
 
-- Ohne Glas-Look gilt alles nur für den angemeldeten Benutzer:
-  `HKEY_CURRENT_USER` und `%LOCALAPPDATA%`. Es braucht dann weder
-  Administratorrechte noch Downloads.
-- Der Glas-Look installiert zusätzlich Windhawk für den ganzen PC, siehe oben. Auch die
-  Icons für Ordner, leere Dateien und Laufwerke gelten dann für alle Benutzer.
-- Systemdateien, Windows Update und die Anmeldung bleiben unberührt. Windhawk
-  ändert Programme nur im Arbeitsspeicher.
-- `nexus-symbole.dll` und `nexus-shell.dll` in `assets/icons` enthalten nur Icons und
-  keinen Programmcode. `source/build_assets.py` baut sie aus den Quellen neu.
-- Jeder Wert wird vor der ersten Änderung in
-  `%LOCALAPPDATA%\NexusReskin\backup` gesichert.
-- `ExecutionPolicy Bypass` in den `.cmd`-Dateien gilt nur für den einen Aufruf.
+- Without the glass look, everything applies only to the signed-in user:
+  `HKEY_CURRENT_USER` and `%LOCALAPPDATA%`. It needs neither administrator rights nor
+  downloads.
+- The glass look also installs Windhawk for the whole PC, see above. The icons for
+  folders, blank files and drives then apply to all users as well.
+- System files, Windows Update and sign-in are not touched. Windhawk changes programs
+  only in memory.
+- `nexus-icons.dll` and `nexus-shell.dll` in `assets/icons` contain only icons and no
+  program code. `source/build_assets.py` rebuilds them from the sources.
+- Every value is backed up to `%LOCALAPPDATA%\NexusReskin\backup` before it is first
+  changed.
+- `ExecutionPolicy Bypass` in the `.cmd` files applies only to that one call.
 
-## Bekannte Einschränkungen
+## Known limitations
 
-- Getestet ist Installieren, Wechseln und Entfernen auf Windows Server 2025, das
-  auf Windows 11 24H2 aufbaut, auch mit Glas-Look. Neuere Versionen haben ein
-  anderes Startmenü, dort kann das Glas abweichen.
-- Browser, Discord, Spotify, Office und Store-Apps zeichnen ihre Fenster selbst.
-  Sie lassen sich nicht zuverlässig in Glas verwandeln und behalten ihr Aussehen.
-- Der Testrechner hat keine Grafikkarte und zeigt statt Glas eine glatte Fläche.
-  Die Unschärfe der Fenster ist deshalb nur auf echten PCs zu sehen. Windows zeigt
-  Fenster im Hintergrund und im Energiesparmodus ebenfalls ohne Unschärfe.
-- Der Glas-Look braucht Windows 11 22H2 oder neuer und einen Intel- oder
-  AMD-Prozessor.
-- Auf Windows 11 26H2 (Build 26300) sind Probleme mit mehreren Mods gemeldet. Ein
-  bekannter Absturz der Dock-Vorlage ist hier korrigiert. Dock, Startmenü und
-  Benachrichtigungen laden dort. Glas in Fenstern und die Fensteranimationen sind auf
-  diesem Build noch nicht getestet.
-- Wallpaper Engine und ähnliche Programme verdecken das Hintergrundbild.
-- War vorher eine Diashow oder Windows-Blickpunkt aktiv, kann es nach dem Entfernen
-  nötig sein, sie in den Einstellungen neu auszuwählen.
-- Wählst du in den Einstellungen ein anderes Design oder eine Akzentfarbe,
-  überschreibt Windows Teile des Reskins. Dann neu installieren.
-- Bei einem aktiven Kontrastdesign bricht die Installation ab, ohne etwas zu ändern.
-- Auf verwalteten Geräten kann eine Richtlinie Sperrbild oder Hintergrund festlegen.
+- Installing, switching and uninstalling are tested on Windows Server 2025, which is
+  based on Windows 11 24H2, including the glass look. Newer versions have a different
+  Start menu, where the glass may look different.
+- Browsers, Discord, Spotify, Office and Store apps draw their own windows. They cannot
+  be turned into glass reliably and keep their look.
+- The test machine has no graphics card and shows a plain surface instead of glass, so
+  the blur of the windows is only visible on real PCs. Windows also shows background
+  windows without blur, and all windows when battery saver is on.
+- The glass look needs Windows 11 22H2 or later and an Intel or AMD processor.
+- On Windows 11 26H2 (build 26300), problems with several mods have been reported. A
+  known crash of the dock theme is fixed here. The dock, Start menu and notifications
+  load on that build. Glass windows and window animations have not been tested on it yet.
+- Wallpaper Engine and similar programs cover the wallpaper.
+- If you used a slideshow or Windows Spotlight before, you may have to select it again
+  in Settings after uninstalling.
+- If you choose another theme or accent color in Settings, Windows overwrites parts of
+  the reskin. Install it again in that case.
+- If a contrast theme is active, the installation stops without changing anything.
+- On managed devices, a policy may set the lock screen or wallpaper.
 
-## Dateien neu erzeugen
+## Rebuilding the files
 
-`python3 source/build_assets.py` erzeugt Bilder, Icons und Mauszeiger
-neu. Es braucht `cairosvg`, `pillow` und LLVM (`llvm-rc`, `lld-link`).
+`python3 source/build_assets.py` rebuilds the pictures, icons and cursors. It needs
+`cairosvg`, `pillow` and LLVM (`llvm-rc`, `lld-link`).
 
-## Urheber und Lizenzen
+## Authors and licenses
 
-| Dateien | Urheber | Lizenz |
+| Files | Author | License |
 | --- | --- | --- |
-| `source/nexus-os`, `assets/wallpapers/nexus-dark.png` und `nexus-light.png` | NEXUS OS contributors | CC-BY-SA-4.0 |
-| `assets/wallpapers/nexus-lockscreen-*.png`, `assets/start`, `assets/icons`, `assets/cursors`, `source/icons` | Für dieses Projekt gestaltet, teils mit Logo und Bildern der NEXUS OS contributors. Zeichen auf Ordnern: Lucide | CC-BY-SA-4.0, Zeichen ISC |
-| `assets/apps` | Kacheln für dieses Projekt gestaltet, nach dem Logo der NEXUS OS contributors. Zeichen: Lucide, Simple Icons | CC-BY-SA-4.0, Zeichen ISC und CC0, siehe `source/glyphs`. Die Marken gehören ihren Inhabern |
-| `screenshot*.png`, `app-icons.png`, `explorer-icons.png`, `mauszeiger.png` | Für dieses Projekt erstellt | CC-BY-SA-4.0 |
-| Skripte, Vorlagen und `windhawk/eigene` | Für dieses Projekt geschrieben | GPL-3.0-or-later |
-| `assets/fonts/Inter-*.otf` | The Inter Project Authors | OFL-1.1, siehe `assets/fonts/LICENSE.txt` |
+| `source/nexus-os`, `assets/wallpapers/nexus-dark.png` and `nexus-light.png` | NEXUS OS contributors | CC-BY-SA-4.0 |
+| `assets/wallpapers/nexus-lockscreen-*.png`, `assets/start`, `assets/icons`, `assets/cursors`, `source/icons` | Designed for this project, partly with the logo and pictures of the NEXUS OS contributors. Symbols on folders: Lucide | CC-BY-SA-4.0, symbols ISC |
+| `assets/apps` | Tiles designed for this project, based on the logo of the NEXUS OS contributors. Symbols: Lucide, Simple Icons | CC-BY-SA-4.0, symbols ISC and CC0, see `source/glyphs`. The trademarks belong to their owners |
+| `screenshot*.png`, `app-icons.png`, `explorer-icons.png`, `cursors.png` | Made for this project | CC-BY-SA-4.0 |
+| Scripts, templates and `windhawk/own` | Written for this project | GPL-3.0-or-later |
+| `assets/fonts/Inter-*.otf` | The Inter Project Authors | OFL-1.1, see `assets/fonts/LICENSE.txt` |
