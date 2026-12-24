@@ -3,8 +3,10 @@
 <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#56cfc4"/><stop offset="1" stop-color="#2a9b93"/></linearGradient>
 <linearGradient id="back" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b6e69"/><stop offset="1" stop-color="#0c454e"/></linearGradient>
 <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e6fffb" stop-opacity="0.9"/><stop offset="1" stop-color="#e6fffb" stop-opacity="0.1"/></linearGradient>
-</defs><path d="M104 190h48l8 34H96z" fill="#73848b"/><rect x="72" y="216" width="112" height="18" rx="9" fill="#a5b3b9"/>
-<rect x="14" y="30" width="228" height="164" rx="26" fill="url(#tile)" stroke="#73848b" stroke-width="8"/><g transform="translate(128 112) scale(0.86) translate(-128 -128)">
+<linearGradient id="blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d9bff"/><stop offset="1" stop-color="#4460cc"/></linearGradient>
+<linearGradient id="paper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfdadd"/></linearGradient>
+</defs><path d="M100 196h56l10 34H90z" fill="#a5b3b9"/><rect x="62" y="220" width="132" height="24" rx="12" fill="#edf2f3" stroke="#73848b" stroke-width="6"/>
+<rect x="11" y="19" width="234" height="178" rx="28" fill="url(#tile)" stroke="#73848b" stroke-width="14"/><rect x="11" y="19" width="234" height="178" rx="28" fill="none" stroke="#edf2f3" stroke-width="8"/><g transform="translate(128 108) scale(1.0) translate(-128 -128)">
   
   
   <g fill="none" stroke-linecap="round" stroke-width="20">

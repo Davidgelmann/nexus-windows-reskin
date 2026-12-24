@@ -649,10 +649,12 @@ function Copy-Kit {
     # Die Kopie im Profil macht den Reskin unabhängig vom heruntergeladenen Ordner.
     $null = New-Item -ItemType Directory -Path $BackupDir -Force
     if ($Kit -ne $Root) {
-        # Der Explorer hält diese Datei offen. Umbenennen geht trotzdem, Überschreiben nicht.
-        $library = Join-Path $Root 'assets\icons\nexus-symbole.dll'
-        if (Test-Path -LiteralPath $library) { Move-Item -LiteralPath $library "$library.$(Get-Random)" }
-        Get-ChildItem -Path "$library.*" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+        # Der Explorer hält diese Dateien offen. Umbenennen geht trotzdem, Überschreiben nicht.
+        foreach ($name in 'nexus-symbole.dll', 'nexus-shell.dll') {
+            $library = Join-Path $Root "assets\icons\$name"
+            if (Test-Path -LiteralPath $library) { Move-Item -LiteralPath $library "$library.$(Get-Random)" }
+            Get-ChildItem -Path "$library.*" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+        }
         foreach ($folder in 'assets', 'scripts', 'terminal', 'windhawk') {
             Copy-Item -LiteralPath (Join-Path $Kit $folder) -Destination $Root -Recurse -Force
         }
