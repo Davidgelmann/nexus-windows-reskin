@@ -1,22 +1,35 @@
 param($mode)
-Add-Type -AssemblyName System.Drawing, System.Windows.Forms, UIAutomationClient, UIAutomationTypes
-Add-Type -Namespace K -Name B -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e); [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr FindWindow(string c,string t); [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h,int c); [DllImport("user32.dll")] public static extern bool SetCursorPos(int x,int y); [DllImport("user32.dll")] public static extern void mouse_event(uint f,int x,int y,int d,IntPtr e);'
-function Win($k){ [K.B]::keybd_event(0x5B,0,0,[IntPtr]::Zero); if($k){[K.B]::keybd_event($k,0,0,[IntPtr]::Zero);[K.B]::keybd_event($k,0,2,[IntPtr]::Zero)}; [K.B]::keybd_event(0x5B,0,2,[IntPtr]::Zero) }
-function Shot($n) { $a=[Windows.Forms.SystemInformation]::VirtualScreen; $p=New-Object Drawing.Bitmap $a.Width,$a.Height
- [Drawing.Graphics]::FromImage($p).CopyFromScreen($a.Location,[Drawing.Point]::Empty,$a.Size); $m=New-Object IO.MemoryStream; $p.Save($m,[Drawing.Imaging.ImageFormat]::Png)
- Write-Host "IMG $mode-$n $([Convert]::ToBase64String($m.ToArray()))" }
-function HideBox { $null=[K.B]::ShowWindow([K.B]::FindWindow('#32770','System Properties'),0) }
-function StartShots($n) {
- Win 0; Start-Sleep 5; Shot "$n-start"
- $w=[Windows.Automation.AutomationElement]::FromHandle([K.B]::FindWindow('Windows.UI.Core.CoreWindow','Start'))
- $c=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::AutomationIdProperty,'ShowAllAppsButton')
- $b=$w.FindFirst('Descendants',$c); if($b){ $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 3; Shot "$n-alle"
-  if($n -eq 'an'){ $w.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition) | Out-Null } }
- Win 0; Start-Sleep 2 }
-Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction SilentlyContinue
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\nexus-reskin.ps1 -Mode $mode
-Start-Sleep 3; HideBox; $null=[K.B]::SetCursorPos(1500,200)
-foreach($n in 'azure*','R 4*'){ Remove-Item "$env:PUBLIC\Desktop\$n.lnk" -EA 0 }
-explorer.exe $env:USERPROFILE; notepad; win32calc; mspaint; Start-Process ms-settings:; Start-Sleep 12
-(New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 7; Win 0; Start-Sleep 5; Shot 'final'; Win 0
+$ErrorActionPreference='Continue'
+Add-Type -AssemblyName System.Drawing, System.Windows.Forms
+Add-Type -Namespace K -Name B -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);'
+if($mode -eq 'Light'){
+ foreach($m in 'windows-animations','translucent-windows','windows-11-file-explorer-styler','windows-11-settings-styler','translucent-taskmgr'){
+  $v=(Select-String -Path (Invoke-WebRequest "https://raw.githubusercontent.com/ramensoftware/windhawk-mods/main/mods/$m.wh.cpp" -OutFile "$env:TEMP\$m.cpp" -UseBasicParsing; "$env:TEMP\$m.cpp") -Pattern '@version\s+(\S+)' | select -First 1).Matches[0].Groups[1].Value
+  Invoke-WebRequest "https://mods.windhawk.net/mods/$m/${v}_64.dll" -OutFile "$env:TEMP\$m.dll" -UseBasicParsing
+  Invoke-WebRequest "https://mods.windhawk.net/mods/$m/$v.wh.cpp" -OutFile "$env:TEMP\$m.site.cpp" -UseBasicParsing
+  "MOD $m $v dll=$((Get-FileHash "$env:TEMP\$m.dll").Hash) src=$((Get-FileHash "$env:TEMP\$m.site.cpp").Hash) git=$((Get-FileHash "$env:TEMP\$m.cpp").Hash)" }
+ exit 0 }
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\nexus-reskin.ps1 -Mode Dark -Skip 'Colors,Wallpaper,LockScreen,Cursors,Icons,Fonts,Terminal' | select -Last 12
+$wh='C:\Program Files\Windhawk'; $eng=(Get-ChildItem "$wh\Engine" -Directory)[0].FullName
+$src=(Resolve-Path windhawk\eigene\nexus-start-animation.wh.cpp).Path; $out="$env:ProgramData\Windhawk\Engine\Mods\64\nexus-start-animation_1.0_111111.dll"
+& "$wh\Compiler\bin\clang++.exe" -std=c++23 -O2 -shared -DUNICODE -D_UNICODE -DWINVER=0x0A00 -D_WIN32_WINNT=0x0A00 -D_WIN32_IE=0x0A00 -DNTDDI_VERSION=0x0A000008 -D__USE_MINGW_ANSI_STDIO=0 -DWH_MOD '-DWH_MOD_ID=L\"nexus-start-animation\"' '-DWH_MOD_VERSION=L\"1.0\"' "$eng\64\windhawk.lib" -x c++ $src -include windhawk_api.h -target x86_64-w64-mingw32 '-Wl,--export-all-symbols' -o $out -lole32 -lruntimeobject 2>&1 | select -First 40 | % { "$_" }
+if(-not (Test-Path $out)){ 'NO DLL'; exit 0 }
+"DLL $((Get-Item $out).Length)"
+function Grab($g,$p){ $g.CopyFromScreen(400,0,0,0,$p.Size) }
+$a=[Windows.Forms.SystemInformation]::VirtualScreen; "screen $a"
+$p=New-Object Drawing.Bitmap 160,$a.Height; $g=[Drawing.Graphics]::FromImage($p)
+function Win { [K.B]::keybd_event(0x5B,0,0,[IntPtr]::Zero); [K.B]::keybd_event(0x5B,0,2,[IntPtr]::Zero) }
+function Sum { $d=$p.LockBits((New-Object Drawing.Rectangle 0,0,$p.Width,$p.Height),'ReadOnly','Format32bppRgb'); $b=New-Object byte[] ($d.Stride*$d.Height); [Runtime.InteropServices.Marshal]::Copy($d.Scan0,$b,0,$b.Length); $p.UnlockBits($d); [BitConverter]::ToString([Security.Cryptography.MD5]::Create().ComputeHash($b)) }
+function Measure-Start($n){ $r=@()
+ 1..4 | % { $w=[Diagnostics.Stopwatch]::StartNew(); $times=@(); $last=''; Win; while($w.ElapsedMilliseconds -lt 1800){ Grab $g $p; $s=Sum; if($s -ne $last){ $times+=$w.ElapsedMilliseconds; $last=$s } }; $r+="$($times.Count):$($times[1])-$($times[-1])"; Start-Sleep 1; Win; Start-Sleep 2 }
+ "TIMES $n  $($r -join '  ')" }
+Measure-Start 'ohne'
+$k='HKLM:\SOFTWARE\Windhawk\Engine\Mods\nexus-start-animation'; $null=New-Item "$k\Settings" -Force
+New-ItemProperty "$k\Settings" percent -Value 400 -PropertyType DWord -Force|Out-Null
+foreach($x in @{Include='StartMenuExperienceHost.exe';Exclude='';Architecture='x86-64';Version='1.0';LibraryFileName='nexus-start-animation_1.0_111111.dll'}.GetEnumerator()){ New-ItemProperty $k $x.Key -Value $x.Value -PropertyType String -Force|Out-Null }
+New-ItemProperty $k Disabled -Value 0 -PropertyType DWord -Force|Out-Null
+Start-Sleep 8; "LOADED $((Get-Process StartMenuExperienceHost).Modules.ModuleName -like 'nexus-start*')"
+Measure-Start '400'
+Get-ChildItem "$env:ProgramData\Windhawk\Engine\ModsWritable\mod-status" | % { $_.Name }
+Copy-Item $out .\x.dll; "B64 $([Convert]::ToBase64String([IO.File]::ReadAllBytes($out)))"
 exit 0
