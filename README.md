@@ -105,6 +105,11 @@ können Dockhöhe und Animationen kurz fehlen.
   einen der acht Mods bereits, bekommt er die Nexus-Werte. Beim Entfernen kommen
   deine zurück.
 
+Am Ende prüft der Installer, ob der Explorer die Mods geladen hat, und startet ihn
+bei Bedarf einmal neu. Stürzt der Explorer dabei mehrmals ab, schaltet der Installer
+die Mods wieder ab. Was nicht geklappt hat, steht gelb am Ende des Fensters und in
+`%LOCALAPPDATA%\NexusReskin\backup\installation.log`.
+
 Nach einem Windows-Update kann ein Mod ausfallen oder den Explorer stören. Dann den
 Mod in Windhawk abschalten oder `Rueckgaengig.cmd` starten. Reagiert die Taskleiste
 nicht, öffnet `Strg`+`Umschalt`+`Esc` den Task-Manager. Dort startet **Neuen Task
@@ -149,6 +154,10 @@ der Dock-Animation nennt seinen Mod noch eine Testversion.
   abweichen.
 - Der Glas-Look braucht Windows 11 22H2 oder neuer und einen Intel- oder
   AMD-Prozessor.
+- Auf Windows 11 26H2 (Build 26300) sind Probleme mit mehreren Mods gemeldet. Ein
+  bekannter Absturz der Dock-Vorlage ist hier schon korrigiert, getestet ist der
+  Glas-Look auf diesem Build aber nicht.
+- Wallpaper Engine und ähnliche Programme verdecken das Hintergrundbild.
 - War vorher eine Diashow oder Windows-Blickpunkt aktiv, kann es nach dem Entfernen
   nötig sein, sie in den Einstellungen neu auszuwählen.
 - Wählst du in den Einstellungen ein anderes Design oder eine Akzentfarbe,

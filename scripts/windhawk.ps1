@@ -237,7 +237,12 @@ function Confirm-Shell {
     }
     $loaded = Get-ShellMods
     $missing = @($shell | Where-Object { $id = $_.id; -not @($loaded | Where-Object { $_ -like "${id}_*" }).Count } | ForEach-Object { $_.id })
-    if ($missing.Count -eq $shell.Count) { Write-Log 'Achtung: Der Explorer lädt keinen der Mods. Vermutlich blockiert ein Schutzprogramm oder ein Anti-Cheat-System Windhawk.' }
+    if ($missing.Count -eq $shell.Count) {
+        # Steckt Windhawk selbst im Explorer, liegt es an den Mods, sonst an etwas, das Windhawk aussperrt.
+        $engine = @(Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Modules.FileName } catch { } } | Where-Object { $_ -like '*\Windhawk\Engine\*\windhawk.dll' })
+        if ($engine.Count) { Write-Log 'Achtung: Windhawk läuft im Explorer, aber keiner der Mods startet auf deiner Windows-Version.' }
+        else { Write-Log "Achtung: Windhawk kommt nicht in den Explorer. Vermutlich blockiert ein Schutzprogramm oder ein Anti-Cheat-System das Programm (Dienst: $((Get-Service Windhawk).Status))." }
+    }
     elseif ($missing.Count) { Write-Log "Achtung: Diese Mods laufen auf deiner Windows-Version nicht: $($missing -join ', ')" }
     else { Write-Log "Der Explorer hat alle $($shell.Count) Mods geladen" }
     $symbols = @(Get-ChildItem "$Data\Engine\Symbols" -Directory -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
