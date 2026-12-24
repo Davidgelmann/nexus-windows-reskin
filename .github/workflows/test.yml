@@ -1,28 +1,23 @@
-name: Experiment
+name: Shot
 on: {push: {branches: [test/screens]}}
 jobs:
   x:
     runs-on: windows-2025
     timeout-minutes: 10
-    strategy: {fail-fast: false, matrix: {v: [A, B, C]}}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - shell: powershell
         run: |
           Add-Type -AssemblyName System.Drawing, System.Windows.Forms
-          function Shot($n) {
-            $a=[Windows.Forms.SystemInformation]::VirtualScreen; $p=New-Object Drawing.Bitmap $a.Width,$a.Height
-            [Drawing.Graphics]::FromImage($p).CopyFromScreen($a.Location,[Drawing.Point]::Empty,$a.Size)
-            $m=New-Object IO.MemoryStream; $p.Save($m,[Drawing.Imaging.ImageFormat]::Jpeg)
-            Write-Host "IMG ${{ matrix.v }}-$n $([Convert]::ToBase64String($m.ToArray()))"
-          }
-          $mode = if ('${{ matrix.v }}' -eq 'C') { 'Light' } else { 'Dark' }
-          powershell -NoProfile -File scripts\nexus-reskin.ps1 -Mode $mode
-          if ($mode -eq 'Light') { Start-Sleep 5; Shot 'ohne-neustart' }
-          powershell -NoProfile -File tests\folder.ps1 -V ${{ matrix.v }}
+          Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction SilentlyContinue
+          powershell -NoProfile -File scripts\nexus-reskin.ps1 -Mode Dark
           Stop-Process -Name explorer -Force; Start-Sleep 3
-          Remove-Item "$env:LOCALAPPDATA\Microsoft\Windows\Explorer\iconcache*" -Force -ErrorAction SilentlyContinue
           if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer }
-          Start-Sleep 8; Start-Process explorer 'C:\'; Start-Sleep 8; Shot 'explorer'
-          Start-Process charmap; Start-Sleep 5; Shot 'charmap'
+          Start-Sleep 8
+          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3
+          Start-Process explorer 'shell:MyComputerFolder'; Start-Sleep 8
+          $a=[Windows.Forms.SystemInformation]::VirtualScreen; $p=New-Object Drawing.Bitmap $a.Width,$a.Height
+          [Drawing.Graphics]::FromImage($p).CopyFromScreen($a.Location,[Drawing.Point]::Empty,$a.Size)
+          $m=New-Object IO.MemoryStream; $p.Save($m,[Drawing.Imaging.ImageFormat]::Png)
+          Write-Host "IMG dark $([Convert]::ToBase64String($m.ToArray()))"
           exit 0
