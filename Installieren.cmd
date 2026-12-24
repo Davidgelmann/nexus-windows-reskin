@@ -11,7 +11,7 @@ if errorlevel 3 exit /b
 set "MODE=Dark"
 if errorlevel 2 set "MODE=Light"
 echo.
-echo   Glas-Look fuer Dock, Startmenue und Mitteilungen einrichten?
+echo   Glas-Look, App-Icons und weiche Animationen einrichten?
 echo   Dafuer wird das Programm Windhawk geladen und installiert.
 echo   [J] Ja   [N] Nein   [A] Abbrechen
 echo.
