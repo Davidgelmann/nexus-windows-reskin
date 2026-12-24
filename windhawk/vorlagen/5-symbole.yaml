@@ -1,0 +1,3 @@
+redirectionResourcePaths:
+  - original: '%SystemRoot%\System32\imageres.dll'
+    redirect: '%ORDNER%\assets\icons\nexus-symbole.dll'

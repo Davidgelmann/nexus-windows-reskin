@@ -16,7 +16,7 @@
     Dark oder Light.
 .PARAMETER Skip
     Bereiche, die unverändert bleiben sollen, durch Komma getrennt: Colors, Wallpaper,
-    LockScreen, Cursors, Icons, Fonts, Taskbar, Terminal, Glass.
+    LockScreen, Cursors, Icons, Fonts, Taskbar, Terminal, Animations, Glass.
 #>
 [CmdletBinding()]
 param(
@@ -167,6 +167,10 @@ namespace NexusReskin {
     public static class Native {
         [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         static extern bool SystemParametersInfo(uint action, uint param, string text, uint flags);
+        [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
+        static extern bool SetParameter(uint action, uint param, IntPtr value, uint flags);
+        [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW")]
+        static extern bool SetAnimation(uint action, uint param, int[] value, uint flags);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         static extern IntPtr SendMessageTimeout(IntPtr window, uint message, IntPtr w, string l, uint flags, uint timeout, out IntPtr result);
         [DllImport("user32.dll")]
@@ -195,6 +199,12 @@ namespace NexusReskin {
         public static bool SetWallpaperSimple(string file) { return SystemParametersInfo(0x14, 0, file, 3); }
         public static void ReloadCursors() { SystemParametersInfo(0x57, 0, null, 2); }
         public static void SetColors(int[] elements, int[] colors) { SetSysColors(elements.Length, elements, colors); }
+        public static void EnableAnimations() {
+            // Menüs, Auswahllisten, weiches Scrollen, Einblenden, QuickInfos und Steuerelemente.
+            foreach (uint action in new uint[] { 0x1003, 0x1005, 0x1007, 0x1013, 0x1015, 0x1017, 0x1019, 0x1043 })
+                SetParameter(action, 0, new IntPtr(1), 3);
+            SetAnimation(0x49, 8, new[] { 8, 1 }, 3);
+        }
         public static void Announce() {
             IntPtr result;
             foreach (var area in new[] { "ImmersiveColorSet", "WindowMetrics", "TraySettings" })
@@ -500,6 +510,16 @@ function Install-Terminal {
     Copy-Item -LiteralPath (Join-Path $Kit 'terminal\nexus.json') -Destination $TerminalDir -Force
 }
 
+function Install-Animations {
+    # Windows schreibt die ersten beiden Werte selbst, sobald die Schalter gesetzt werden.
+    Backup-UserValue 'Control Panel\Desktop' 'UserPreferencesMask'
+    Backup-UserValue 'Control Panel\Desktop\WindowMetrics' 'MinAnimate'
+    [NexusReskin.Native]::EnableAnimations()
+    Set-UserValue "$Explorer\Advanced" 'TaskbarAnimations' 1
+    # Untermenüs öffnen sonst erst nach 400 ms.
+    Set-UserValue 'Control Panel\Desktop' 'MenuShowDelay' '120' 'String'
+}
+
 function Invoke-Windhawk([string]$What) {
     $file = Join-Path $Root 'scripts\windhawk.ps1'
     $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$file`" -Action $What -Root `"$Root`""
@@ -521,22 +541,46 @@ function Install-Glass {
 
 # --- Ablauf --------------------------------------------------------------------
 
+function Get-AppIconSettings {
+    # windhawk\apps.json nennt zu jedem Icon die Programme. Daraus entstehen die Regeln für Dock, Startmenü und Explorer.
+    $dock = ''; $start = ''; $files = ''
+    foreach ($app in ([IO.File]::ReadAllText((Join-Path $Root 'windhawk\apps.json')) | ConvertFrom-Json)) {
+        $icon = Join-Path $Root "assets\apps\$($app.icon)"
+        foreach ($id in $app.appId) {
+            $button = "Taskbar.TaskListButton[AutomationProperties.AutomationId=Appid: $id]"
+            $dock += "  - target: $button > Taskbar.TaskListLabeledButtonPanel#IconPanel > Image#Icon, $button > Grid#IconPanel > Image#Icon`n    styles:`n      - Source=$icon.png`n"
+            $kind = if ($id.Contains('!')) { 'P' } else { 'W' }
+            $start += "  - target: GridViewItem[AutomationProperties.AutomationId=tile-$kind~$id] > Border#ContentBorder > Grid#DroppedFlickerWorkaroundWrapper > ContentPresenter > Grid > StartMenu.PinnedListTile > Grid#Root > Grid#LogoContainer > Image#Logo`n    styles:`n      - Source=$icon.png`n"
+        }
+        foreach ($file in $app.exe) { $files += "  - original: '*\$file'`n    redirect: '$("$icon.ico".Replace("'", "''"))'`n" }
+    }
+    return @{ '1-taskleiste.yaml' = $dock; '2-startmenue.yaml' = $start; '5-symbole.yaml' = $files }
+}
+
 function Copy-Kit {
     # Die Kopie im Profil macht den Reskin unabhängig vom heruntergeladenen Ordner.
     $null = New-Item -ItemType Directory -Path $BackupDir -Force
     if ($Kit -ne $Root) {
+        # Der Explorer hält diese Datei offen. Umbenennen geht trotzdem, Überschreiben nicht.
+        $library = Join-Path $Root 'assets\icons\nexus-symbole.dll'
+        if (Test-Path -LiteralPath $library) { Move-Item -LiteralPath $library "$library.$(Get-Random)" }
+        Get-ChildItem -Path "$library.*" | Remove-Item -Force -ErrorAction SilentlyContinue
         foreach ($folder in 'assets', 'scripts', 'terminal', 'windhawk') {
             Copy-Item -LiteralPath (Join-Path $Kit $folder) -Destination $Root -Recurse -Force
         }
         Copy-Item -LiteralPath (Join-Path $Kit 'Rueckgaengig.cmd') -Destination $Root -Force
     }
     # Aus den Vorlagen entstehen Windhawk-Einstellungen mit den Farben des gewählten Modus.
-    $values = $GlassColors[$Mode] + @{ NEXUS = [Security.SecurityElement]::Escape($Root) }
+    $values = $GlassColors[$Mode] + @{ NEXUS = [Security.SecurityElement]::Escape($Root); ORDNER = $Root.Replace("'", "''") }
+    $icons = Get-AppIconSettings
     foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Root 'windhawk\vorlagen') -Filter '*.yaml') {
         $text = [IO.File]::ReadAllText($file.FullName)
         foreach ($name in $values.Keys) { $text = $text.Replace("%$name%", $values[$name]) }
+        if ($icons.ContainsKey($file.Name)) { $text = $text.TrimEnd() + "`n" + $icons[$file.Name] }
         [IO.File]::WriteAllText((Join-Path $Root "windhawk\$($file.Name)"), $text)
     }
+    # Das Startmenü läuft abgeschottet und darf sonst keine Dateien aus dem Profil lesen.
+    $null = icacls.exe (Join-Path $Root 'assets') /grant '*S-1-15-2-1:(OI)(CI)RX' /Q
 }
 
 function Install-Reskin {
@@ -551,7 +595,8 @@ function Install-Reskin {
     $areas = [ordered]@{
         Colors = 'Farben, Akzent und Titelzeilen'; Wallpaper = 'Desktop-Hintergrund'; LockScreen = 'Sperrbildschirm'; Cursors = 'Mauszeiger'
         Icons = 'Desktopsymbole'; Fonts = 'Schrift Inter'; Taskbar = 'Taskleiste zentriert'; Terminal = 'Farbschemata für Windows Terminal'
-        Glass = 'Glas-Look mit Windhawk'
+        Animations = 'Animationen von Windows'
+        Glass = 'Glas-Look, App-Icons und Animationen mit Windhawk'
     }
     $skipped = @($Skip -split '[,; ]+' | Where-Object { $_ })
     foreach ($name in $skipped) { if (-not $areas.Contains($name)) { throw "Unbekannter Bereich: $name. Möglich sind: $($areas.Keys -join ', ')" } }

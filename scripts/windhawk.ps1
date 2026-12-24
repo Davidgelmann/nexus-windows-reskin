@@ -3,7 +3,7 @@
     Richtet Windhawk für den Glas-Look ein oder stellt den vorherigen Stand her.
 .DESCRIPTION
     Wird von nexus-reskin.ps1 mit Administratorrechten gestartet. Geladen werden nur
-    die Dateien aus windhawk\mods.json: Windhawk von GitHub und vier Mods von
+    die Dateien aus windhawk\mods.json: Windhawk von GitHub und acht Mods von
     mods.windhawk.net. Stimmt eine Prüfsumme (SHA-256) nicht, bricht das Skript ab.
 
     Richtet dieses Skript Windhawk neu ein, darf Windhawk nur in sechs Programme der
@@ -59,10 +59,13 @@ function Read-Template([string]$File) {
         elseif ($line -match '^  - target: (.+)$') { $target++; $count = 0; $name = "${list}[$target].target"; $value = $Matches[1] }
         elseif ($line -match '^    styles:\s*$' -or -not $line.Trim()) { continue }
         elseif ($line -match '^      - (.+)$') { $name = "${list}[$target].styles[$count]"; $value = $Matches[1]; $count++ }
+        elseif ($line -match '^  - original: (.+)$') { $target++; $name = "${list}[$target].original"; $value = $Matches[1] }
+        elseif ($line -match '^    redirect: (.+)$') { $name = "${list}[$target].redirect"; $value = $Matches[1] }
+        elseif ($line -match '^  (\w+): (.+)$') { $name = "$list.$($Matches[1])"; $value = $Matches[2] }
         elseif ($line -match '^  - (.+)$') { $name = "${list}[$count]"; $value = $Matches[1]; $count++ }
         else { throw "Unerwartete Zeile in ${File}: $line" }
         if ($value -match "^'(.*)'$") { $value = $Matches[1].Replace("''", "'") }
-        $settings[$name] = if ($value -match '^\d+$' -and -not $list) { [int]$value } else { $value }
+        $settings[$name] = if ($value -match '^\d+$' -and $name -notmatch '\[') { [int]$value } else { $value }
     }
     return $settings
 }

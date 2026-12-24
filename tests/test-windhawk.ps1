@@ -28,13 +28,13 @@ function Test-Loaded([string]$Process, [string]$Module) {
     return $false
 }
 
-$others = 'Colors,Wallpaper,LockScreen,Cursors,Icons,Fonts,Taskbar,Terminal'
+$others = 'Colors,Wallpaper,LockScreen,Cursors,Icons,Fonts,Taskbar,Terminal,Animations'
 if ($Existing) {
     # Stand herstellen, als hätte der Benutzer Windhawk und einen Mod selbst eingerichtet.
     $code = Invoke-Reskin '-Action', 'Install', '-Skip', $others
     Assert ($code -eq 0) 'Vorbereitung: Windhawk ist da'
     Remove-Item "$env:LOCALAPPDATA\NexusReskin" -Recurse -Force
-    foreach ($id in 'windows-11-taskbar-styler', 'windows-11-start-menu-styler', 'windows-11-notification-center-styler') { Remove-Item "$engine\Mods\$id" -Recurse -Force }
+    foreach ($id in 'windows-11-taskbar-styler', 'windows-11-start-menu-styler', 'windows-11-notification-center-styler', 'icon-resource-redirect', 'taskbar-dock-animation', 'smooth-scroll-win32', 'file-explorer-content-animation') { Remove-Item "$engine\Mods\$id" -Recurse -Force }
     Set-ItemProperty "$engine\Settings" Exclude 'spiel.exe'
     Set-ItemProperty "$engine\Settings" Include ''
     Set-ItemProperty "$engine\Mods\$own\Settings" TaskbarHeight 44
@@ -44,7 +44,7 @@ if ($Existing) {
 $code = Invoke-Reskin '-Action', 'Install', '-Mode', 'Dark', '-Skip', $others
 Assert ($code -eq 0) "Installation meldet Erfolg (Code $code)"
 Assert ((Get-Service Windhawk).Status -eq 'Running') 'Windhawk läuft'
-Assert (@(Get-ChildItem "$engine\Mods").Count -eq 4) 'Vier Mods sind eingerichtet'
+Assert (@(Get-ChildItem "$engine\Mods").Count -eq 8) 'Acht Mods sind eingerichtet'
 Assert ((Get-ItemProperty "$engine\Mods\$own\Settings").TaskbarHeight -eq 60) 'Die Dockhöhe ist gesetzt'
 Assert (Test-Loaded 'explorer' 'windows-11-taskbar-styler_*.dll') 'Der Explorer hat den Mod für die Taskleiste geladen'
 if (-not $Existing) {

@@ -13,7 +13,9 @@ $keys = 'Control Panel\Cursors', 'Control Panel\Colors', 'Control Panel\Desktop\
     'Software\Classes\Directory', 'Software\Microsoft\Windows NT\CurrentVersion\Fonts'
 $single = @(
     @('Control Panel\Desktop', 'WallPaper'), @('Control Panel\Desktop', 'WallpaperStyle'), @('Control Panel\Desktop', 'TileWallpaper'),
-    @('Control Panel\Desktop', 'AutoColorization'), @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarAl')
+    @('Control Panel\Desktop', 'AutoColorization'), @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarAl'),
+    @('Control Panel\Desktop', 'UserPreferencesMask'), @('Control Panel\Desktop', 'MenuShowDelay'),
+    @('Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced', 'TaskbarAnimations')
 )
 $failures = 0
 

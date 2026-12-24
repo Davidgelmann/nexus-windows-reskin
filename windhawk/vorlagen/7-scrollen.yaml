@@ -1,0 +1,5 @@
+spring:
+  springConstant: 450
+  dampingX10: 12
+  overshoot: 0
+smoothOnly: 0

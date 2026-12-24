@@ -1,0 +1,14 @@
+duration: 420
+distance: 60
+fade: 1
+motion: 1
+stagger: 0
+reverseDirection: 0
+pageTransitions: 1
+animateNavPane: 0
+stylerTextCompatibility: 0
+firstOpenDelay: 200
+navigationDelay: 40
+propertyPages:
+  animate: 0
+  tabTransitions: 0
