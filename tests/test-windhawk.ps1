@@ -47,6 +47,7 @@ Assert ((Get-Service Windhawk).Status -eq 'Running') 'Windhawk läuft'
 Assert (@(Get-ChildItem "$engine\Mods").Count -eq 8) 'Acht Mods sind eingerichtet'
 Assert ((Get-ItemProperty "$engine\Mods\$own\Settings").TaskbarHeight -eq 60) 'Die Dockhöhe ist gesetzt'
 Assert (Test-Loaded 'explorer' 'windows-11-taskbar-styler_*.dll') 'Der Explorer hat den Mod für die Taskleiste geladen'
+foreach ($mod in 'icon-resource-redirect', 'taskbar-dock-animation', 'smooth-scroll-win32', 'file-explorer-content-animation') { Assert (Test-Loaded 'explorer' "${mod}_*.dll") "Der Explorer hat $mod geladen" }
 if (-not $Existing) {
     Assert ((Get-ItemProperty "$engine\Settings").Exclude -eq '*') 'Windhawk ist auf die Windows-Oberfläche begrenzt'
     $game = Start-Process charmap -PassThru
