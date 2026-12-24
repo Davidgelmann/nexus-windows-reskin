@@ -1,8 +1,10 @@
 # NEXUS für Windows
 
-Dieses Paket gibt Windows 11 das Aussehen von
-[NEXUS OS](https://github.com/Davidgelmann/nexus-os). Farben, Logo und
-Hintergrundbilder stammen von dort. Kein Original wurde verändert.
+Dieses Paket gestaltet Windows 11 nach dem Vorbild von
+[NEXUS OS](https://github.com/Davidgelmann/nexus-os). Es ist keine Kopie: Logo,
+Farben und Hintergrundbilder stammen von dort, Icons und Mauszeiger sind für dieses
+Projekt neu entstanden. Was woher kommt, steht unter
+[Was aus NEXUS OS stammt und was neu ist](#was-aus-nexus-os-stammt-und-was-neu-ist).
 
 ![Der dunkle Modus im Test auf Windows Server 2025](screenshot.png)
 
@@ -10,7 +12,29 @@ Hintergrundbilder stammen von dort. Kein Original wurde verändert.
 
 ![Die App-Icons](app-icons.png)
 
-![Mauszeiger und Icons auf dunklem und hellem Grund](vorschau.png)
+![Die Explorer-Icons, dunkel und hell](explorer-icons.png)
+
+![Die Mauszeiger auf dunklem und hellem Grund](mauszeiger.png)
+
+Die beiden Bildschirmfotos zeigen eine frühere Fassung. Einzelne Icons und der Rand
+der Taskleiste sehen inzwischen anders aus.
+
+## Was aus NEXUS OS stammt und was neu ist
+
+NEXUS OS hat bisher kein eigenes Icon-Set und keine eigenen Mauszeiger. Alles in
+dieser Richtung wurde hier neu gezeichnet und greift nur Farben und Logo auf.
+
+| Teil | Herkunft |
+| --- | --- |
+| Logo, Schriftzug, Hintergrundbilder | Unverändert aus NEXUS OS, Originale in `source/nexus-os` |
+| Farben für hell und dunkel | Aus NEXUS OS. Das hellere Blau der Explorer-Icons ist neu und vom Hintergrundbild abgeleitet |
+| Sperrbildschirm, Startsymbol | Hier aus Hintergrundbild, Schriftzug und Logo zusammengesetzt |
+| Explorer-Icons: Ordner, Laufwerke, Dateitypen, Dieser PC, Papierkorb | Neu gezeichnet, Motive nach dem Vorbild von Windows. Einige Ordner tragen Zeichen von Lucide |
+| App-Icons | Neu zusammengestellt: Kachel im Stil des NEXUS-Logos, Zeichen von Lucide und Simple Icons |
+| Mauszeiger | Neu gezeichnet |
+| Schwebendes Dock und Glas | Idee aus NEXUS OS, für Windows mit Windhawk nachgebaut und angepasst |
+| Animationen von Fenstern, Startmenü und Listen | Eigene Auswahl für Windows, mit Mods anderer Entwickler und einer eigenen Erweiterung |
+| Schrift Inter | Aus dem Inter-Projekt, NEXUS OS nutzt sie ebenfalls |
 
 ## Installieren
 
@@ -127,7 +151,8 @@ ausführen** die Datei `%LOCALAPPDATA%\NexusReskin\Rueckgaengig.cmd`.
 
 ### App-Icons
 
-Die Icons zeigen vertraute Zeichen auf der Kachel des NEXUS-Logos. Dunkle Kacheln
+Die Icons stammen nicht aus NEXUS OS. Sie zeigen vertraute Zeichen auf einer Kachel im
+Stil des NEXUS-Logos. Dunkle Kacheln
 stehen für System und Büro, blaue für Internet und Nachrichten, petrolfarbene für
 Medien und Spiele. Die Programme selbst werden nicht verändert.
 
@@ -193,7 +218,9 @@ neu. Es braucht `cairosvg`, `pillow` und LLVM (`llvm-rc`, `lld-link`).
 
 | Dateien | Urheber | Lizenz |
 | --- | --- | --- |
-| `screenshot.png`, `screenshot-hell.png`, `app-icons.png`, `assets/wallpapers`, `assets/icons`, `assets/cursors`, `assets/start`, `source/icons`, `source/nexus-os`, `vorschau.png` | NEXUS OS contributors | CC-BY-SA-4.0 |
-| `assets/apps` | Kacheln: NEXUS OS contributors. Zeichen: Lucide, Simple Icons | CC-BY-SA-4.0, Zeichen ISC und CC0, siehe `source/glyphs`. Die Marken gehören ihren Inhabern |
-| Skripte und Vorlagen | NEXUS OS contributors | GPL-3.0-or-later |
+| `source/nexus-os`, `assets/wallpapers/nexus-dark.png` und `nexus-light.png` | NEXUS OS contributors | CC-BY-SA-4.0 |
+| `assets/wallpapers/nexus-lockscreen-*.png`, `assets/start`, `assets/icons`, `assets/cursors`, `source/icons` | Für dieses Projekt gestaltet, teils mit Logo und Bildern der NEXUS OS contributors. Zeichen auf Ordnern: Lucide | CC-BY-SA-4.0, Zeichen ISC |
+| `assets/apps` | Kacheln für dieses Projekt gestaltet, nach dem Logo der NEXUS OS contributors. Zeichen: Lucide, Simple Icons | CC-BY-SA-4.0, Zeichen ISC und CC0, siehe `source/glyphs`. Die Marken gehören ihren Inhabern |
+| `screenshot*.png`, `app-icons.png`, `explorer-icons.png`, `mauszeiger.png` | Für dieses Projekt erstellt | CC-BY-SA-4.0 |
+| Skripte, Vorlagen und `windhawk/eigene` | Für dieses Projekt geschrieben | GPL-3.0-or-later |
 | `assets/fonts/Inter-*.otf` | The Inter Project Authors | OFL-1.1, siehe `assets/fonts/LICENSE.txt` |
