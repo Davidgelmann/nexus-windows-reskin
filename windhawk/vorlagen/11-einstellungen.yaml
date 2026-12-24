@@ -1,0 +1,12 @@
+styleConstants:
+  - NexusGlass=<AcrylicBrush BackgroundSource="HostBackdrop" TintColor="%SOLID%" FallbackColor="%SOLID%" TintOpacity="0.55" TintLuminosityOpacity="0.6"/>
+controlStyles:
+  - target: SplitView#RootSplitView > Grid > Grid#PaneRoot
+    styles:
+      - Background:=$NexusGlass
+      - BorderThickness=0
+  - target: SplitView#RootSplitView > Grid > Grid#ContentRoot > Border > Grid#ContentGrid
+    styles:
+      - Background:=$NexusGlass
+      - BorderThickness=0
+      - CornerRadius=0

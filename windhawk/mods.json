@@ -4,7 +4,6 @@
     "url": "https://github.com/ramensoftware/windhawk/releases/download/v1.7.3/windhawk_setup.exe",
     "sha256": "5116CC1703384AAC88B8D7A3B57F172AEA5DA32B6DF7355FB2F8247D23813C8F"
   },
-  "programs": "explorer.exe|StartMenuExperienceHost.exe|SearchHost.exe|SearchApp.exe|ShellExperienceHost.exe|ShellHost.exe",
   "mods": [
     {
       "id": "windows-11-taskbar-styler",
@@ -77,6 +76,51 @@
       "defaults": {},
       "dll": "17F05D5D43FF5CEB3F76B3A2FB934961A468FA36E7282583C08D11BFC3DFD0B2",
       "source": "A2B85F87F8DDEF6309C22603CF101A8F8C60041D7489230D7F5DB6F5FC85E7D9"
+    },
+    {
+      "id": "windows-animations",
+      "version": "1.3.7",
+      "include": "explorer.exe|notepad.exe|mspaint.exe|win32calc.exe|SnippingTool.exe|WindowsTerminal.exe|regedit.exe|outlook.exe|olk.exe|WINWORD.EXE|EXCEL.EXE|POWERPNT.EXE|ONENOTE.EXE|ms-teams.exe|msedge.exe|chrome.exe|firefox.exe|brave.exe|opera.exe|vivaldi.exe|Code.exe|Discord.exe|Spotify.exe|WhatsApp.exe|Telegram.exe|Signal.exe|slack.exe|Zoom.exe|thunderbird.exe|vlc.exe|Notion.exe|Obsidian.exe|GitHubDesktop.exe|notepad++.exe|7zFM.exe|WinSCP.exe|gimp-3.exe|gimp-3.0.exe|gimp-2.10.exe|blender.exe|Photoshop.exe|Acrobat.exe|AcroRd32.exe|claude.exe|ChatGPT.exe",
+      "settings": "9-fenster.yaml",
+      "defaults": {},
+      "dll": "EE091229BE0841B355F251571B4BD258CB6EA0A3846CEB06AD4432BF058D0323",
+      "source": "21815BC117F364DA38C64AB051DA50B6BDA91524399DBFCE2D2CE5C02D289075"
+    },
+    {
+      "id": "windows-11-file-explorer-styler",
+      "version": "1.7.2",
+      "include": "explorer.exe",
+      "settings": "10-explorer-glas.yaml",
+      "defaults": { "styleConstants[0]": "", "themeResourceVariables[0]": "" },
+      "dll": "FD46BFB0BC486D82BE4F65A760D0C5A148382AD0953DB6B6488F6339DFFF4F46",
+      "source": "0EBCADED0BCC97B13AAAD4BE192A5890BAAB8887AA3C9FC11B903AC47276AA00"
+    },
+    {
+      "id": "windows-11-settings-styler",
+      "version": "1.2.1",
+      "include": "SystemSettings.exe",
+      "settings": "11-einstellungen.yaml",
+      "defaults": { "theme": "", "themeResourceVariables[0]": "" },
+      "dll": "C53DCA669FA46122C3342BA61F13E64E40A00CE919A4F5412102463528EC5603",
+      "source": "0F83FD190ADC2089E068B517694FBE180BB4E81BE89D688F5A165718C7B9BE2E"
+    },
+    {
+      "id": "translucent-taskmgr",
+      "version": "1.1",
+      "include": "taskmgr.exe",
+      "settings": "12-task-manager.yaml",
+      "defaults": {},
+      "dll": "99FE8B41FA92821C5A377938E65B5A9BA29E17FEF6B59CA36FC14065DB7262F0",
+      "source": "610F69A595272C6A520918050BAEAC8D9C56E69BCE01F1AC25A97BDC5A9DB9CE"
+    },
+    {
+      "id": "nexus-start-animation",
+      "version": "1.0",
+      "include": "StartMenuExperienceHost.exe",
+      "settings": "13-startanimation.yaml",
+      "defaults": {},
+      "dll": "21712d68e74c66566d241341401c859095fca22f2b7dc82538e05dbd4041889b",
+      "source": "82fbbe6640ab3cd20cdcdf136cfbace98aaa33ad9ee0161ad39638310d399763"
     }
   ]
 }

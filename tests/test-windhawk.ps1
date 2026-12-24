@@ -34,29 +34,40 @@ if ($Existing) {
     $code = Invoke-Reskin '-Action', 'Install', '-Skip', $others
     Assert ($code -eq 0) 'Vorbereitung: Windhawk ist da'
     Remove-Item "$env:LOCALAPPDATA\NexusReskin" -Recurse -Force
-    foreach ($id in 'windows-11-taskbar-styler', 'windows-11-start-menu-styler', 'windows-11-notification-center-styler', 'icon-resource-redirect', 'taskbar-dock-animation', 'smooth-scroll-win32', 'file-explorer-content-animation') { Remove-Item "$engine\Mods\$id" -Recurse -Force }
+    foreach ($id in (Get-ChildItem "$engine\Mods").PSChildName | Where-Object { $_ -ne $own }) { Remove-Item "$engine\Mods\$id" -Recurse -Force }
     Set-ItemProperty "$engine\Settings" Exclude 'spiel.exe'
     Set-ItemProperty "$engine\Settings" Include ''
     Set-ItemProperty "$engine\Mods\$own\Settings" TaskbarHeight 44
     Set-ItemProperty "$engine\Mods\$own" Disabled 1
 }
 
+# Ein Programm in der Taskleiste, dessen Kennung nur dieser PC kennt.
+$app = Join-Path $env:TEMP 'ui32.exe'
+Copy-Item "$env:SystemRoot\System32\charmap.exe" $app -Force
+$running = Start-Process $app -PassThru
+Start-Sleep 5
 $code = Invoke-Reskin '-Action', 'Install', '-Mode', 'Dark', '-Skip', $others
+Assert ([IO.File]::ReadAllText("$env:LOCALAPPDATA\NexusReskin\windhawk\1-taskleiste.yaml").Contains('ui32.exe]')) 'Ein laufendes Programm bekommt sein Icon in der Taskleiste'
+Stop-Process -Id $running.Id -Force -ErrorAction SilentlyContinue
 Assert ($code -eq 0) "Installation meldet Erfolg (Code $code)"
 Assert ((Get-Service Windhawk).Status -eq 'Running') 'Windhawk läuft'
-Assert (@(Get-ChildItem "$engine\Mods").Count -eq 8) 'Acht Mods sind eingerichtet'
-Assert ((Get-ItemProperty "$engine\Mods\$own\Settings").TaskbarHeight -eq 60) 'Die Dockhöhe ist gesetzt'
+Assert (@(Get-ChildItem "$engine\Mods").Count -eq 13) 'Dreizehn Mods sind eingerichtet'
+Assert ((Get-ItemProperty "$engine\Mods\$own\Settings").TaskbarHeight -eq 64) 'Die Dockhöhe ist gesetzt'
+Assert (Test-Loaded 'StartMenuExperienceHost' 'nexus-start-animation_*.dll') 'Das Startmenü hat die eigene Animation geladen'
 Assert (Test-Loaded 'explorer' 'windows-11-taskbar-styler_*.dll') 'Der Explorer hat den Mod für die Taskleiste geladen'
-foreach ($mod in 'icon-resource-redirect', 'taskbar-dock-animation', 'smooth-scroll-win32', 'file-explorer-content-animation') { Assert (Test-Loaded 'explorer' "${mod}_*.dll") "Der Explorer hat $mod geladen" }
+foreach ($mod in 'icon-resource-redirect', 'taskbar-dock-animation', 'smooth-scroll-win32', 'file-explorer-content-animation', 'windows-animations', 'windows-11-file-explorer-styler') { Assert (Test-Loaded 'explorer' "${mod}_*.dll") "Der Explorer hat $mod geladen" }
 if (-not $Existing) {
     Assert ((Get-ItemProperty "$engine\Settings").Exclude -eq '*') 'Windhawk ist auf die Windows-Oberfläche begrenzt'
     $game = Start-Process charmap -PassThru
     Start-Sleep 4
+    foreach ($name in 'steam', 'EpicGamesLauncher', 'RiotClientServices', 'vgc', 'vgtray', 'EasyAntiCheat', 'EasyAntiCheat_EOS', 'faceit', 'cs2') {
+        Assert ((Get-ItemProperty "$engine\Settings").Include -split '\|' -notcontains "$name.exe") "$name ist nicht freigegeben"
+    }
     Assert (-not @((Get-Process -Id $game.Id).Modules | Where-Object { $_.FileName -like '*Windhawk*' }).Count) 'Ein fremdes Programm bleibt unberührt'
     Stop-Process -Id $game.Id
 }
 
-Assert ([IO.File]::ReadAllText("$env:LOCALAPPDATA\NexusReskin\backup\installation.log") -match 'alle 6 Mods geladen') 'Die Mitschrift nennt die geladenen Mods'
+Assert ([IO.File]::ReadAllText("$env:LOCALAPPDATA\NexusReskin\backup\installation.log") -match 'alle 8 Mods geladen') 'Die Mitschrift nennt die geladenen Mods'
 
 if (-not $Existing) {
     # Absturzschleife nachstellen: Der Explorer wird während der Einrichtung immer wieder beendet.
@@ -67,9 +78,18 @@ if (-not $Existing) {
     Assert ((Get-ItemProperty "$engine\Mods\windows-11-taskbar-styler").Disabled -eq 1) 'Nach einer Absturzschleife sind die Mods abgeschaltet'
 }
 
+if (-not $Existing) {
+    # So begrenzte die vorige Version Windhawk. Beim Aktualisieren kommen die neuen Programme dazu.
+    Set-ItemProperty "$engine\Settings" Include 'explorer.exe|StartMenuExperienceHost.exe|eigenes.exe'
+}
 $code = Invoke-Reskin '-Action', 'Install', '-Mode', 'Light', '-Skip', $others
 Assert ($code -eq 0) "Wechsel zu hell meldet Erfolg (Code $code)"
 Assert ("$([Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Windhawk\Engine\Mods\windows-11-start-menu-styler\Settings', 'styleConstants[0]', ''))" -like '*#C7FFFFFF*') 'Das Glas ist hell'
+
+if (-not $Existing) {
+    $include = (Get-ItemProperty "$engine\Settings").Include -split '\|'
+    Assert ($include -contains 'eigenes.exe' -and $include -contains 'notepad.exe') 'Die Freigabe wächst beim Aktualisieren und behält eigene Einträge'
+}
 
 $code = Invoke-Reskin '-Action', 'Uninstall'
 Assert ($code -eq 0) "Entfernen meldet Erfolg (Code $code)"

@@ -1,11 +1,11 @@
 theme: DockLike
 styleConstants:
-  - DockTopGap=1
-  - DockBottomGap=3
+  - DockTopGap=3
+  - DockBottomGap=5
   - DockOffset=(DockNativeAlignment==`Left`?0:max(min((DockContainerWidth-DockRepeaterWidth-12+TrayInFrameWidth)/2,DockContainerWidth-DockRepeaterWidth-12),0))
   - TrayGap=max(DockNativeAlignment==`Left`?DockContainerWidth-DockRepeaterWidth-12:(DockContainerWidth-DockRepeaterWidth-12-TrayInFrameWidth)/2,0)
   - DockBackground=<WindhawkBlur BlurAmount="24" TintColor="%GLASS%" FallbackColor="%SOLID%"/>
-  - NexusRim=<LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Offset="0" Color="%RIM_LIGHT%"/><GradientStop Offset="1" Color="%RIM_SOFT%"/></LinearGradientBrush>
+  - NexusRim=<SolidColorBrush Color="%RIM%"/>
 controlStyles:
   - target: Taskbar.TaskbarFrame
     styles:
@@ -24,7 +24,7 @@ controlStyles:
   - target: StackPanel#SystemTrayFrameGrid, Grid#SystemTrayFrameGrid
     styles:
       - CornerRadius=16
-      - Margin=-4,-11,-4,-9
+      - Margin=-4,-9,-4,-7
   - target: Grid#IconPanel@RunningIndicatorStates > Rectangle#RunningIndicator, Taskbar.TaskListLabeledButtonPanel@RunningIndicatorStates > Rectangle#RunningIndicator
     styles:
       - Fill=%MUTED%
@@ -38,6 +38,13 @@ controlStyles:
     styles:
       - 'Background:=<ImageBrush Stretch="Uniform" ImageSource="%NEXUS%\assets\start\nexus-start.png" />'
   - target: Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=StartButton] > Taskbar.TaskListButtonPanel > Grid > Microsoft.UI.Xaml.Controls.AnimatedVisualPlayer#Icon, Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=StartButton] > Taskbar.TaskListButtonPanel > Microsoft.UI.Xaml.Controls.AnimatedVisualPlayer#Icon
+    styles:
+      - Visibility=Collapsed
+  - target: Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=TaskViewButton] > Taskbar.TaskListButtonPanel > Grid > Border#BackgroundElement, Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=TaskViewButton] > Taskbar.TaskListButtonPanel > Border#BackgroundElement
+    styles:
+      - 'Background:=<ImageBrush Stretch="Uniform" ImageSource="%NEXUS%\assets\apps\task-view.png" />'
+      - Margin=5
+  - target: Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=TaskViewButton] > Taskbar.TaskListButtonPanel > Grid > Microsoft.UI.Xaml.Controls.AnimatedVisualPlayer#Icon, Taskbar.ExperienceToggleButton#LaunchListButton[AutomationProperties.AutomationId=TaskViewButton] > Taskbar.TaskListButtonPanel > Microsoft.UI.Xaml.Controls.AnimatedVisualPlayer#Icon
     styles:
       - Visibility=Collapsed
   - target: Taskbar.TaskListLabeledButtonPanel > Border#BackgroundElement

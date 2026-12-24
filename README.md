@@ -53,13 +53,13 @@ hattest es schon vorher oder nutzt darin eigene Mods.
 | Hintergrund, Sperrbildschirm | Bilder von NEXUS OS, beim Sperrbildschirm mit Schriftzug | Uhr und Aufbau des Sperrbildschirms sind fest |
 | Startmenü, Taskleiste | Mit Glas-Look: schwebendes Dock, Nexus-Logo als Startsymbol, Glas und runde Ecken. Ohne: Modus, Akzent, zentriert | Die Anordnung im Startmenü bleibt die von Windows |
 | Titelzeilen | Hintergrundfarbe von NEXUS OS | Form der Knöpfe ist fest. Programme mit eigener Titelzeile, etwa Browser, bleiben, wie sie sind |
-| Explorer | Modus, Akzent, Schrift in Listen | Aufbau und Symbole der Befehlsleiste sind fest |
+| Explorer, Einstellungen, Task-Manager | Modus, Akzent, Schrift in Listen. Mit Glas-Look: Fenster aus Glas | Aufbau und Symbole der Befehlsleiste sind fest |
 | Dialoge | Schrift und Farben der klassischen Dialoge | Moderne Dialoge behalten Segoe UI |
 | Benachrichtigungen | Modus und Akzent, mit Glas-Look auch Glas und runde Ecken | Aufbau ist fest |
-| Icons | Dieser PC, Benutzer, Netzwerk, Papierkorb. Mit Glas-Look auch Ordner, Laufwerke und 69 Apps | Titelzeilen, Infobereich und nicht aufgeführte Apps behalten ihre Icons |
-| Animationen | Weiche Einblendungen, schneller öffnende Untermenüs. Mit Glas-Look: Icons im Dock wachsen unter der Maus, Ordner im Explorer gleiten herein, Listen scrollen weich | Fensteranimationen beim Öffnen und Minimieren sind die von Windows |
+| Icons | Dieser PC, Benutzer, Netzwerk, Papierkorb. Mit Glas-Look auch Ordner, Laufwerke und 73 Apps, dazu „Aktive Anwendungen“ in der Taskleiste | Titelzeilen, Infobereich und nicht aufgeführte Apps behalten ihre Icons |
+| Animationen | Weiche Einblendungen, schneller öffnende Untermenüs. Mit Glas-Look: Icons im Dock wachsen unter der Maus, Ordner im Explorer gleiten herein, Listen scrollen weich, Fenster und Startmenü öffnen ruhiger | Schließen läuft wie bei Windows. Einstellungen, Store-Apps und Spiele öffnen wie bisher |
 | Mauszeiger | Alle 17 Rollen, scharf bis 400 % | |
-| Windows Terminal | Farbschemata „NEXUS Dark“ und „NEXUS Light“ zur Auswahl | |
+| Windows Terminal | Farbschemata „NEXUS Dark“ und „NEXUS Light“ zur Auswahl, Hintergrund aus Glas | |
 | Sounds | Nicht umgesetzt | NEXUS OS enthält keine |
 
 ### Ordner-Icon ohne Glas-Look
@@ -88,6 +88,14 @@ laufende Programme lädt. Der Installer richtet es fertig ein:
 | Taskbar Dock Animation | 1.9.3 | mods.windhawk.net |
 | Smooth Scroll for Win32 | 1.0.6 | mods.windhawk.net |
 | File Explorer Content Animation | 1.0.4 | mods.windhawk.net |
+| Windows Animations | 1.3.7 | mods.windhawk.net |
+| Windows 11 File Explorer Styler | 1.7.2 | mods.windhawk.net |
+| Windows 11 Settings Styler | 1.2.1 | mods.windhawk.net |
+| Translucent Task Manager | 1.1 | mods.windhawk.net |
+
+Dazu kommt `nexus-start-animation` aus diesem Paket. Diese kleine Erweiterung
+verlängert nur die Animationen des Startmenüs. Ihr Quelltext liegt neben der
+fertigen Datei in `windhawk/eigene`.
 
 Windhawk lädt beim ersten Start außerdem Symboldateien von Microsoft. Bis dahin
 können Dockhöhe und Animationen kurz fehlen.
@@ -96,17 +104,19 @@ können Dockhöhe und Animationen kurz fehlen.
   `windhawk/mods.json`. Weicht eine ab, bricht die Einrichtung ab.
 - **Administratorrechte:** Windhawk läuft als Dienst. Windows fragt deshalb beim
   Installieren, beim Wechseln des Modus und beim Entfernen nach.
-- **Spiele:** Ein neu installiertes Windhawk darf nur in sechs Programme der
-  Windows-Oberfläche, etwa Explorer und Startmenü. Eine Garantie für jedes
+- **Spiele:** Ein neu installiertes Windhawk darf nur in Programme, die in
+  `windhawk/mods.json` stehen: die Windows-Oberfläche und bekannte Alltagsprogramme
+  wie Browser, Office und Discord. Spiele, Spiele-Launcher, Easy Anti-Cheat,
+  Riot Vanguard und FACEIT stehen nicht darin. Eine Garantie für jedes
   Anti-Cheat-System ist das nicht, weil manche schon den Dienst bemerken können.
 - **Weitere Mods:** Brauchen sie andere Programme, gib diese in Windhawk unter
   **Settings > Advanced settings > More advanced settings** frei.
 - **Windhawk schon vorhanden:** Deine Einstellungen und Mods bleiben. Nutzt du
-  einen der acht Mods bereits, bekommt er die Nexus-Werte. Beim Entfernen kommen
+  einen der Mods bereits, bekommt er die Nexus-Werte. Beim Entfernen kommen
   deine zurück.
 
 Am Ende prüft der Installer, ob der Explorer die Mods geladen hat, und startet ihn
-bei Bedarf einmal neu. Stürzt der Explorer dabei mehrmals ab, schaltet der Installer
+neu. Offene Explorer-Fenster schließen sich dabei. Stürzt der Explorer dabei mehrmals ab, schaltet der Installer
 die Mods wieder ab. Was nicht geklappt hat, steht gelb am Ende des Fensters und in
 `%LOCALAPPDATA%\NexusReskin\backup\installation.log`.
 
@@ -124,12 +134,15 @@ Medien und Spiele. Die Programme selbst werden nicht verändert.
 `windhawk/apps.json` ordnet jedem Icon seine Programme zu. Eine weitere App kommt so
 dazu: `name.ico` und `name.png` (128 Pixel) in `assets/apps` legen, in `apps.json`
 eine Zeile mit `icon`, `exe` und `appId` ergänzen und `Installieren.cmd` starten. Die
-`appId` zeigt der Befehl `Get-StartApps` in PowerShell.
+`appId` zeigt der Befehl `Get-StartApps` in PowerShell. Mit `name`, dem Namen im
+Startmenü, sucht der Installer sie selbst. Welche Programme in der Taskleiste noch
+ohne Nexus-Icon sind, steht am Ende in `installation.log`.
 
 ### Weniger Bewegung
 
-Einzelne Animationen lassen sich in Windhawk abschalten: **Taskbar Dock Animation**,
-**Smooth Scroll for Win32** oder **File Explorer Content Animation**. Der Entwickler
+Einzelne Animationen lassen sich in Windhawk abschalten: **Windows Animations**,
+**Taskbar Dock Animation**, **Smooth Scroll for Win32**, **File Explorer Content
+Animation** oder `nexus-start-animation`. Die Dauer steht in deren Einstellungen. Der Entwickler
 der Dock-Animation nennt seinen Mod noch eine Testversion.
 
 ## Sicherheit
@@ -149,14 +162,19 @@ der Dock-Animation nennt seinen Mod noch eine Testversion.
 ## Bekannte Einschränkungen
 
 - Getestet ist Installieren, Wechseln und Entfernen auf Windows Server 2025, das
-  auf Windows 11 24H2 aufbaut, auch mit Glas-Look. Auf Windows 11 selbst ist noch
-  nichts gelaufen. Neuere Versionen haben ein anderes Startmenü, dort kann das Glas
-  abweichen.
+  auf Windows 11 24H2 aufbaut, auch mit Glas-Look. Neuere Versionen haben ein
+  anderes Startmenü, dort kann das Glas abweichen.
+- Browser, Discord, Spotify, Office und Store-Apps zeichnen ihre Fenster selbst.
+  Sie lassen sich nicht zuverlässig in Glas verwandeln und behalten ihr Aussehen.
+- Der Testrechner hat keine Grafikkarte und zeigt statt Glas eine glatte Fläche.
+  Die Unschärfe der Fenster ist deshalb nur auf echten PCs zu sehen. Windows zeigt
+  Fenster im Hintergrund und im Energiesparmodus ebenfalls ohne Unschärfe.
 - Der Glas-Look braucht Windows 11 22H2 oder neuer und einen Intel- oder
   AMD-Prozessor.
 - Auf Windows 11 26H2 (Build 26300) sind Probleme mit mehreren Mods gemeldet. Ein
-  bekannter Absturz der Dock-Vorlage ist hier schon korrigiert, getestet ist der
-  Glas-Look auf diesem Build aber nicht.
+  bekannter Absturz der Dock-Vorlage ist hier korrigiert. Dock, Startmenü und
+  Benachrichtigungen laden dort. Glas in Fenstern und die Fensteranimationen sind auf
+  diesem Build noch nicht getestet.
 - Wallpaper Engine und ähnliche Programme verdecken das Hintergrundbild.
 - War vorher eine Diashow oder Windows-Blickpunkt aktiv, kann es nach dem Entfernen
   nötig sein, sie in den Einstellungen neu auszuwählen.

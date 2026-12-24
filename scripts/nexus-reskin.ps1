@@ -52,8 +52,8 @@ $TitleBars = @{
 }
 # Glas nach docs/DESIGN_SYSTEM.md: über fremden Fenstern mindestens 78 % Tönung (C7).
 $GlassColors = @{
-    Dark  = @{ GLASS = '#C7202E3A'; SOLID = '#182023'; RIM_LIGHT = '#99E6FFFB'; RIM_SOFT = '#26E6FFFB'; FIELD = '#990F1416'; ACCENT = '#56CFC4'; MUTED = '#A5B3B9' }
-    Light = @{ GLASS = '#C7FFFFFF'; SOLID = '#FFFFFF'; RIM_LIGHT = '#E6FFFFFF'; RIM_SOFT = '#66D5DCDF'; FIELD = '#99F3F5F6'; ACCENT = '#0B6E69'; MUTED = '#4D5B61' }
+    Dark  = @{ GLASS = '#C7202E3A'; SOLID = '#182023'; RIM_LIGHT = '#99E6FFFB'; RIM_SOFT = '#26E6FFFB'; RIM = '#33E6FFFB'; FIELD = '#990F1416'; ACCENT = '#56CFC4'; MUTED = '#A5B3B9' }
+    Light = @{ GLASS = '#C7FFFFFF'; SOLID = '#FFFFFF'; RIM_LIGHT = '#E6FFFFFF'; RIM_SOFT = '#66D5DCDF'; RIM = '#997F9299'; FIELD = '#99F3F5F6'; ACCENT = '#0B6E69'; MUTED = '#4D5B61' }
 }
 
 function Write-Step([string]$Text) { Write-Host "  - $Text" }
@@ -553,23 +553,68 @@ function Invoke-Windhawk([string]$What) {
     if ($process.ExitCode -ne 0) { throw 'Windhawk ist nicht vollständig eingerichtet oder entfernt. Der Grund steht darüber.' }
 }
 
+function Clear-IconCache {
+    # Sonst zeigt der Explorer weiter Bilder, die er sich vorher gemerkt hat. Windows startet ihn selbst wieder.
+    Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
+    for ($i = 0; $i -lt 8; $i++) {
+        Remove-Item "$env:LOCALAPPDATA\Microsoft\Windows\Explorer\iconcache_*.db", "$env:LOCALAPPDATA\IconCache.db" -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 150
+    }
+    for ($i = 0; $i -lt 8 -and -not (Get-Process explorer -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
+    if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
+    Start-Sleep -Seconds 4
+}
+
 function Install-Glass {
     Write-Host '  Windhawk wird geladen und eingerichtet. Windows fragt gleich nach Administratorrechten.'
     Write-Host '  Danach dauert es etwa zwei Minuten. Die Taskleiste kann dabei kurz verschwinden ...'
     Invoke-Windhawk 'Install'
-    # Nach einem Neustart des Explorers startet Windows die Oberfläche selbst. Hier ist nur die Absicherung.
-    if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
-    Start-Sleep -Seconds 2
+    Clear-IconCache
 }
 
 # --- Ablauf --------------------------------------------------------------------
 
+function Get-ShellApps {
+    # Jeder PC kennt dasselbe Programm unter einer eigenen Kennung. Startmenü und Taskleiste nennen die hiesigen.
+    $apps = @()
+    try { $apps += Get-StartApps | ForEach-Object { [pscustomobject]@{ Name = $_.Name; Id = $_.AppID; Dock = $false } } } catch { }
+    try {
+        Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+        $id = [Windows.Automation.AutomationElement]::AutomationIdProperty
+        foreach ($class in 'Shell_TrayWnd', 'Shell_SecondaryTrayWnd') {
+            $match = New-Object Windows.Automation.PropertyCondition ([Windows.Automation.AutomationElement]::ClassNameProperty), $class
+            foreach ($bar in [Windows.Automation.AutomationElement]::RootElement.FindAll('Children', $match)) {
+                foreach ($button in $bar.FindAll('Descendants', [Windows.Automation.Condition]::TrueCondition)) {
+                    $value = [string]$button.GetCurrentPropertyValue($id)
+                    if ($value.StartsWith('Appid: ')) { $apps += [pscustomobject]@{ Name = $button.Current.Name; Id = $value.Substring(7); Dock = $true } }
+                }
+            }
+        }
+    } catch { Write-Host "  - Taskleiste nicht lesbar: $($_.Exception.Message)" }
+    return $apps
+}
+
+function Get-AppIds($App, $Known) {
+    # Es zählt die bekannte Kennung, der Dateiname am Ende eines Pfads oder der Name, in der Taskleiste mit Zusatz wie „angeheftet“.
+    $ids = @($App.appId)
+    $name = if ($App.PSObject.Properties['name']) { $App.name }
+    foreach ($item in $Known) {
+        $file = ($item.Id -split '\\')[-1]
+        $named = $name -and $item.Name -match "^$([regex]::Escape($name))$(if ($item.Dock) { '( [-–] .*| \S+)?' })$"
+        if (($item.Id.Contains('\') -and $App.exe -contains $file) -or $named) { $ids += $item.Id }
+    }
+    # Zeichen mit eigener Bedeutung in den Regeln des Mods kommen in Kennungen praktisch nicht vor; solche fallen weg.
+    return @($ids | Where-Object { $_ -and $_ -notmatch '[\[\]>,@#\r\n]' } | Select-Object -Unique)
+}
+
 function Get-AppIconSettings {
     # windhawk\apps.json nennt zu jedem Icon die Programme. Daraus entstehen die Regeln für Dock, Startmenü und Explorer.
     $dock = ''; $start = ''; $files = ''
+    $known = @(Get-ShellApps); $used = @()
     foreach ($app in ([IO.File]::ReadAllText((Join-Path $Root 'windhawk\apps.json')) | ConvertFrom-Json)) {
         $icon = Join-Path $Root "assets\apps\$($app.icon)"
-        foreach ($id in $app.appId) {
+        $ids = @(Get-AppIds $app $known); $used += $ids
+        foreach ($id in $ids) {
             $button = "Taskbar.TaskListButton[AutomationProperties.AutomationId=Appid: $id]"
             $dock += "  - target: $button > Taskbar.TaskListLabeledButtonPanel#IconPanel > Image#Icon, $button > Grid#IconPanel > Image#Icon`n    styles:`n      - Source=$icon.png`n"
             $kind = if ($id.Contains('!')) { 'P' } else { 'W' }
@@ -577,6 +622,8 @@ function Get-AppIconSettings {
         }
         foreach ($file in $app.exe) { $files += "  - original: '*\$file'`n    redirect: '$("$icon.ico".Replace("'", "''"))'`n" }
     }
+    $plain = @($known | Where-Object { $_.Dock -and $used -notcontains $_.Id } | ForEach-Object { "$($_.Name) ($($_.Id))" } | Select-Object -Unique)
+    if ($plain.Count) { Write-Host "  - In der Taskleiste ohne Nexus-Icon: $($plain -join '; ')" }
     return @{ '1-taskleiste.yaml' = $dock; '2-startmenue.yaml' = $start; '5-symbole.yaml' = $files }
 }
 
@@ -663,7 +710,7 @@ function Uninstall-Reskin {
 
     if (Test-Path -LiteralPath (Join-Path $BackupDir 'windhawk.json')) {
         Write-Host '  Der Glas-Look wird entfernt. Windows fragt gleich nach Administratorrechten ...'
-        try { Invoke-Windhawk 'Uninstall'; Write-Step 'Glas-Look: entfernt' } catch { Write-Problem "Glas-Look: $($_.Exception.Message)" }
+        try { Invoke-Windhawk 'Uninstall'; Clear-IconCache; Write-Step 'Glas-Look: entfernt' } catch { Write-Problem "Glas-Look: $($_.Exception.Message)" }
     }
 
     $failed = @(); $wallpaperDone = $false; $lockDone = $false

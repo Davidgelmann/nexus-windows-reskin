@@ -1,0 +1,24 @@
+minimize_restore:
+  minimize_animation: 1
+  restore_animation: 1
+  launch_animation: 1
+  random_effect: 0
+  effect_style: swell
+  duration_ms: 460
+  unhide_taskbar: 0
+  unhide_duration_ms: 450
+  show_desktop_top_window_only: 1
+  gpu_acceleration: 1
+close:
+  close_animation: 0
+  hide_as_close: 0
+  random_effect: 0
+  effect_style: perlin
+  duration_ms: 460
+  shatter_block_size: 5
+  gpu_acceleration: 1
+window_switch:
+  switch_animation: 1
+  duration_ms: 320
+diagnostics:
+  performance_telemetry: 0

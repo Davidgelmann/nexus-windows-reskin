@@ -1,0 +1,10 @@
+theme: Translucent Explorer11
+backgroundTranslucentEffect: acrylic
+backgroundTranslucentEffectRegion: ''
+explorerFrameContainerHeight: 0
+xamlDiagnosticsHandling: alert
+controlStyles:
+  - target: ToolTip
+    styles:
+      - Background=%SOLID%
+      - CornerRadius=10
