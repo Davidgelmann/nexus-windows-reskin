@@ -1,0 +1,78 @@
+﻿<#
+    Prüft den Glas-Look mit Windhawk auf einem echten Windows. Nur für Wegwerfsysteme.
+    -Existing: Der Benutzer hat Windhawk und einen der Mods schon selbst eingerichtet.
+#>
+param([switch]$Existing)
+$ErrorActionPreference = 'Stop'
+$script = Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts\nexus-reskin.ps1'
+$engine = 'HKLM:\SOFTWARE\Windhawk\Engine'
+$own = 'taskbar-icon-size'
+$failures = 0
+
+function Assert($Condition, [string]$Text) {
+    if ($Condition) { Write-Host "PASS  $Text" } else { Write-Host "FAIL  $Text"; $script:failures++ }
+}
+
+function Invoke-Reskin([string[]]$Arguments) {
+    & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $script @Arguments | Out-Host
+    return $LASTEXITCODE
+}
+
+function Test-Loaded([string]$Process, [string]$Module) {
+    for ($i = 0; $i -lt 20; $i++) {
+        foreach ($item in Get-Process $Process -ErrorAction SilentlyContinue) {
+            if (@($item.Modules | Where-Object { $_.ModuleName -like $Module }).Count) { return $true }
+        }
+        Start-Sleep 1
+    }
+    return $false
+}
+
+$others = 'Colors,Wallpaper,LockScreen,Cursors,Icons,Fonts,Taskbar,Terminal'
+if ($Existing) {
+    # Stand herstellen, als hätte der Benutzer Windhawk und einen Mod selbst eingerichtet.
+    $code = Invoke-Reskin '-Action', 'Install', '-Skip', $others
+    Assert ($code -eq 0) 'Vorbereitung: Windhawk ist da'
+    Remove-Item "$env:LOCALAPPDATA\NexusReskin" -Recurse -Force
+    foreach ($id in 'windows-11-taskbar-styler', 'windows-11-start-menu-styler', 'windows-11-notification-center-styler') { Remove-Item "$engine\Mods\$id" -Recurse -Force }
+    Set-ItemProperty "$engine\Settings" Exclude 'spiel.exe'
+    Set-ItemProperty "$engine\Settings" Include ''
+    Set-ItemProperty "$engine\Mods\$own\Settings" TaskbarHeight 44
+    Set-ItemProperty "$engine\Mods\$own" Disabled 1
+}
+
+$code = Invoke-Reskin '-Action', 'Install', '-Mode', 'Dark', '-Skip', $others
+Assert ($code -eq 0) "Installation meldet Erfolg (Code $code)"
+Assert ((Get-Service Windhawk).Status -eq 'Running') 'Windhawk läuft'
+Assert (@(Get-ChildItem "$engine\Mods").Count -eq 4) 'Vier Mods sind eingerichtet'
+Assert ((Get-ItemProperty "$engine\Mods\$own\Settings").TaskbarHeight -eq 60) 'Die Dockhöhe ist gesetzt'
+Assert (Test-Loaded 'explorer' 'windows-11-taskbar-styler_*.dll') 'Der Explorer hat den Mod für die Taskleiste geladen'
+if (-not $Existing) {
+    Assert ((Get-ItemProperty "$engine\Settings").Exclude -eq '*') 'Windhawk ist auf die Windows-Oberfläche begrenzt'
+    $game = Start-Process charmap -PassThru
+    Start-Sleep 4
+    Assert (-not @((Get-Process -Id $game.Id).Modules | Where-Object { $_.FileName -like '*Windhawk*' }).Count) 'Ein fremdes Programm bleibt unberührt'
+    Stop-Process -Id $game.Id
+}
+
+$code = Invoke-Reskin '-Action', 'Install', '-Mode', 'Light', '-Skip', $others
+Assert ($code -eq 0) "Wechsel zu hell meldet Erfolg (Code $code)"
+Assert ("$([Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Windhawk\Engine\Mods\windows-11-start-menu-styler\Settings', 'styleConstants[0]', ''))" -like '*#C7FFFFFF*') 'Das Glas ist hell'
+
+$code = Invoke-Reskin '-Action', 'Uninstall'
+Assert ($code -eq 0) "Entfernen meldet Erfolg (Code $code)"
+Assert (-not (Test-Path "$env:LOCALAPPDATA\NexusReskin")) 'Der Ordner NexusReskin ist gelöscht'
+if ($Existing) {
+    Assert ((Get-Service Windhawk).Status -eq 'Running') 'Das eigene Windhawk läuft weiter'
+    Assert (@(Get-ChildItem "$engine\Mods").PSChildName -eq $own) 'Nur der eigene Mod ist übrig'
+    Assert ((Get-ItemProperty "$engine\Mods\$own\Settings").TaskbarHeight -eq 44) 'Der eigene Mod hat wieder seine Einstellungen'
+    Assert ((Get-ItemProperty "$engine\Mods\$own").Disabled -eq 1) 'Der eigene Mod ist wieder abgeschaltet'
+    Assert ((Get-ItemProperty "$engine\Settings").Exclude -eq 'spiel.exe') 'Die eigenen Ausnahmen sind unverändert'
+} else {
+    Assert (-not (Get-Service Windhawk -ErrorAction SilentlyContinue)) 'Der Dienst Windhawk ist weg'
+    Assert (-not (Test-Path "$env:ProgramFiles\Windhawk\windhawk.exe")) 'Das Programm Windhawk ist weg'
+    Assert (-not (Test-Path 'HKLM:\SOFTWARE\Windhawk')) 'Die Einstellungen von Windhawk sind weg'
+    Assert (-not (Test-Path "$env:ProgramData\Windhawk")) 'Die Daten von Windhawk sind weg'
+}
+Write-Host "$failures Fehler"
+exit [int]($failures -gt 0)

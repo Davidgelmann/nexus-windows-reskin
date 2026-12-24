@@ -6,6 +6,9 @@
     Dateien in seinem Profil. Braucht keine Administratorrechte, lädt nichts
     herunter und fasst weder Systemdateien noch die Anmeldung an.
 
+    Ausnahme ist der Bereich Glass: Er richtet das Programm Windhawk ein und
+    startet dafür scripts\windhawk.ps1 mit Administratorrechten.
+
     Vor der ersten Änderung eines Werts wird das Original in
     %LOCALAPPDATA%\NexusReskin\backup\state.json gesichert.
 .PARAMETER Action
@@ -14,7 +17,7 @@
     Dark oder Light.
 .PARAMETER Skip
     Bereiche, die unverändert bleiben sollen, durch Komma getrennt: Colors, Wallpaper,
-    LockScreen, Cursors, Icons, Fonts, Taskbar, Terminal.
+    LockScreen, Cursors, Icons, Fonts, Taskbar, Terminal, Glass.
 #>
 [CmdletBinding()]
 param(
@@ -498,6 +501,25 @@ function Install-Terminal {
     Copy-Item -LiteralPath (Join-Path $Kit 'terminal\nexus.json') -Destination $TerminalDir -Force
 }
 
+function Invoke-Windhawk([string]$What) {
+    $file = Join-Path $Root 'scripts\windhawk.ps1'
+    $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$file`" -Action $What -Root `"$Root`""
+    $shell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    try {
+        $process = Start-Process $shell $arguments -Verb RunAs -WindowStyle Hidden -PassThru -Wait
+    } catch {
+        throw 'Windows hat keine Administratorrechte bekommen.'
+    }
+    $log = Join-Path $BackupDir 'windhawk.log'
+    if (Test-Path -LiteralPath $log) { foreach ($line in [IO.File]::ReadAllLines($log)) { Write-Host "      $line" } }
+    if ($process.ExitCode -ne 0) { throw 'Windhawk ist nicht vollständig eingerichtet oder entfernt. Der Grund steht darüber.' }
+}
+
+function Install-Glass {
+    Write-Host '  Windhawk wird geladen und eingerichtet. Windows fragt gleich nach Administratorrechten ...'
+    Invoke-Windhawk 'Install'
+}
+
 # --- Ablauf --------------------------------------------------------------------
 
 function Copy-Kit {
@@ -530,6 +552,7 @@ function Install-Reskin {
     $areas = [ordered]@{
         Colors = 'Farben, Akzent und Titelzeilen'; Wallpaper = 'Desktop-Hintergrund'; LockScreen = 'Sperrbildschirm'; Cursors = 'Mauszeiger'
         Icons = 'Desktopsymbole'; Fonts = 'Schrift Inter'; Taskbar = 'Taskleiste zentriert'; Terminal = 'Farbschemata für Windows Terminal'
+        Glass = 'Glas-Look mit Windhawk'
     }
     $skipped = @($Skip -split '[,; ]+' | Where-Object { $_ })
     foreach ($name in $skipped) { if (-not $areas.Contains($name)) { throw "Unbekannter Bereich: $name. Möglich sind: $($areas.Keys -join ', ')" } }
@@ -559,6 +582,11 @@ function Install-Reskin {
 function Uninstall-Reskin {
     $script:State = Read-State
     if ($null -eq $script:State) { Write-Host 'Der Reskin ist nicht installiert. Es gibt nichts zurückzusetzen.'; return }
+
+    if (Test-Path -LiteralPath (Join-Path $BackupDir 'windhawk.json')) {
+        Write-Host '  Der Glas-Look wird entfernt. Windows fragt gleich nach Administratorrechten ...'
+        try { Invoke-Windhawk 'Uninstall'; Write-Step 'Glas-Look: entfernt' } catch { Write-Problem "Glas-Look: $($_.Exception.Message)" }
+    }
 
     $failed = @(); $wallpaperDone = $false; $lockDone = $false
     foreach ($record in $script:State.values) {
