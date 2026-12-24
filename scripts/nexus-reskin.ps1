@@ -40,6 +40,7 @@ $Explorer = 'Software\Microsoft\Windows\CurrentVersion\Explorer'
 $Dwm = 'Software\Microsoft\Windows\DWM'
 $Delivery = 'Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
 $script:Problems = 0
+$script:Notes = @()
 
 # Farben aus desktop/nexus-ui. Windows nimmt im dunklen Modus die Stufe "Light2"
 # und im hellen Modus "Dark1" als sichtbare Akzentfarbe. Genau dort stehen die
@@ -56,7 +57,7 @@ $GlassColors = @{
 }
 
 function Write-Step([string]$Text) { Write-Host "  - $Text" }
-function Write-Problem([string]$Text) { $script:Problems++; Write-Warning $Text }
+function Write-Problem([string]$Text) { $script:Problems++; $script:Notes = @($script:Notes) + $Text; Write-Warning $Text }
 
 # --- Sicherung ---------------------------------------------------------------
 
@@ -248,16 +249,19 @@ function Backup-LockScreen {
     }
     Add-Type -AssemblyName System.Runtime.WindowsRuntime
     $null = [Windows.System.UserProfile.LockScreen, Windows.System.UserProfile, ContentType = WindowsRuntime]
-    $copy = $null
-    $stream = [Windows.System.UserProfile.LockScreen]::GetImageStream()
-    if ($null -ne $stream) {
-        $copy = Join-Path $BackupDir 'lockscreen-original.jpg'
-        $reader = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream.GetInputStreamAt(0))
-        $target = [IO.File]::Create($copy)
-        try { $reader.CopyTo($target) } finally { $target.Close(); $reader.Dispose() }
-        if ((Get-Item -LiteralPath $copy).Length -eq 0) { $copy = $null }
-    }
-    if ($null -eq $copy) { throw 'Das bisherige Sperrbild ließ sich nicht sichern.' }
+    $copy = $null; $reason = 'Windows nennt kein Bild.'
+    try {
+        $stream = [Windows.System.UserProfile.LockScreen]::GetImageStream()
+        if ($null -ne $stream) {
+            $file = Join-Path $BackupDir 'lockscreen-original.jpg'
+            $reader = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($stream.GetInputStreamAt(0))
+            $target = [IO.File]::Create($file)
+            try { $reader.CopyTo($target) } finally { $target.Close(); $reader.Dispose() }
+            if ((Get-Item -LiteralPath $file).Length -gt 0) { $copy = $file }
+        }
+    } catch { $reason = $_.Exception.Message }
+    # Mit Windows-Blickpunkt gibt es kein eigenes Bild. Dann reicht es, Blickpunkt später wieder einzuschalten.
+    if ($null -eq $copy -and -not (Get-UserValue $Delivery 'RotatingLockScreenEnabled')) { throw "Das bisherige Sperrbild ließ sich nicht sichern. $reason" }
     $script:State.lockscreen = [pscustomobject]@{ file = $copy }
     Save-State
 }
@@ -373,6 +377,9 @@ function Install-Wallpaper {
     Write-UserValue $desktop 'WallpaperStyle' '10' 'String'
     Write-UserValue $desktop 'TileWallpaper' '0' 'String'
     if (-not [NexusReskin.Native]::SetWallpaperSimple($file)) { throw 'Windows hat das Bild nicht angenommen.' }
+    if (Get-Process 'wallpaper32', 'wallpaper64', 'livelywpf', 'lively' -ErrorAction SilentlyContinue) {
+        Write-Problem 'Ein Programm für bewegte Hintergründe, etwa Wallpaper Engine, läuft und verdeckt das Nexus-Bild. Beende es, um das Bild zu sehen.'
+    }
 }
 
 function Resolve-Picture([string]$File, [string]$Copy) {
@@ -413,10 +420,18 @@ function Install-LockScreen {
     $first = $null -eq $script:State.lockscreen
     Backup-LockScreen
     try {
+        # Windows-Blickpunkt würde das Bild sonst wieder ersetzen.
+        foreach ($name in 'RotatingLockScreenEnabled', 'RotatingLockScreenOverlayEnabled') {
+            if (Get-UserValue $Delivery $name) { Write-UserValue $Delivery $name 0 'DWord' }
+        }
         Set-LockScreenImage (Join-Path $Root "assets\wallpapers\nexus-lockscreen-$($Mode.ToLower()).png")
     } catch {
-        # Nichts geändert, also auch nichts zurückzusetzen.
-        if ($first) { $script:State.lockscreen = $null; Save-State }
+        # Das Bild ist noch das alte, nur Blickpunkt muss wieder an.
+        if ($first) {
+            foreach ($record in $script:State.values) { if ($record.key -eq $Delivery) { Restore-UserValue $record } }
+            $script:State.lockscreen = $null
+            Save-State
+        }
         throw
     }
 }
@@ -530,19 +545,20 @@ function Invoke-Windhawk([string]$What) {
         throw 'Windows hat keine Administratorrechte bekommen.'
     }
     $log = Join-Path $BackupDir 'windhawk.log'
-    if (Test-Path -LiteralPath $log) { foreach ($line in [IO.File]::ReadAllLines($log)) { Write-Host "      $line" } }
+    if (Test-Path -LiteralPath $log) { 
+        foreach ($line in [IO.File]::ReadAllLines($log)) {
+            if ($line -like 'Achtung: *') { Write-Problem $line.Substring(9) } else { Write-Host "      $line" }
+        }
+    }
     if ($process.ExitCode -ne 0) { throw 'Windhawk ist nicht vollständig eingerichtet oder entfernt. Der Grund steht darüber.' }
 }
 
 function Install-Glass {
-    Write-Host '  Windhawk wird geladen und eingerichtet. Windows fragt gleich nach Administratorrechten ...'
+    Write-Host '  Windhawk wird geladen und eingerichtet. Windows fragt gleich nach Administratorrechten.'
+    Write-Host '  Danach dauert es etwa zwei Minuten. Die Taskleiste kann dabei kurz verschwinden ...'
     Invoke-Windhawk 'Install'
-    # Erst wenn der Explorer den Mod für die Icons geladen hat, lohnt es sich, die Icons neu einzulesen.
-    for ($i = 0; $i -lt 20; $i++) {
-        $modules = Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object { $_.Modules.ModuleName }
-        if ($modules -like 'icon-resource-redirect_*') { break }
-        Start-Sleep -Seconds 1
-    }
+    # Nach einem Neustart des Explorers startet Windows die Oberfläche selbst. Hier ist nur die Absicherung.
+    if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
     Start-Sleep -Seconds 2
 }
 
@@ -596,6 +612,10 @@ function Install-Reskin {
         throw 'Ein Kontrastdesign ist aktiv. Der Reskin würde es stören. Schalte es zuerst unter Einstellungen > Barrierefreiheit aus.'
     }
     Copy-Kit
+    # Die Mitschrift bleibt auf diesem PC und wird beim Entfernen gelöscht.
+    $null = Start-Transcript -LiteralPath (Join-Path $BackupDir 'installation.log') -Force
+    $version = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+    Write-Host "  Windows $($version.CurrentBuildNumber).$($version.UBR), PowerShell $($PSVersionTable.PSVersion)"
     $script:State = Read-State
     if ($null -eq $script:State) { $script:State = New-State; Save-State }
 
@@ -626,8 +646,15 @@ function Install-Reskin {
         [NexusReskin.Native]::Announce()
     }
     Write-Host ''
+    if ($script:Notes) {
+        Write-Host 'Das hat nicht geklappt oder braucht deine Hilfe:' -ForegroundColor Yellow
+        foreach ($note in $script:Notes) { Write-Host "  - $note" -ForegroundColor Yellow }
+        Write-Host ''
+    }
     Write-Host 'Fertig. Melde dich einmal ab und wieder an, damit Schrift, Symbole und Titelzeilen überall stimmen.'
     Write-Host "Rückgängig machen: $Root\Rueckgaengig.cmd"
+    Write-Host "Mitschrift: $BackupDir\installation.log"
+    $null = Stop-Transcript
 }
 
 function Uninstall-Reskin {
@@ -655,7 +682,7 @@ function Uninstall-Reskin {
 
     if ($null -ne $script:State.lockscreen) {
         try {
-            Set-LockScreenImage $script:State.lockscreen.file
+            if ($script:State.lockscreen.file) { Set-LockScreenImage $script:State.lockscreen.file }
             foreach ($record in $script:State.values) { if ($record.key -eq $Delivery) { Restore-UserValue $record } }
             $lockDone = $true
             Write-Step 'Sperrbildschirm: zurückgesetzt'
