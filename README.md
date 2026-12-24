@@ -8,6 +8,8 @@ Hintergrundbilder stammen von dort. Kein Original wurde verändert.
 
 ![Der helle Modus im selben Test](screenshot-hell.png)
 
+![Die App-Icons](app-icons.png)
+
 ![Mauszeiger und Icons auf dunklem und hellem Grund](vorschau.png)
 
 ## Installieren
@@ -30,7 +32,7 @@ powershell -ExecutionPolicy Bypass -File scripts\nexus-reskin.ps1 -Mode Dark -Sk
 ```
 
 Möglich sind `Colors`, `Wallpaper`, `LockScreen`, `Cursors`, `Icons`, `Fonts`,
-`Taskbar`, `Terminal` und `Glass`.
+`Taskbar`, `Terminal`, `Animations` und `Glass`.
 
 ## Rückgängig machen
 
@@ -54,15 +56,15 @@ hattest es schon vorher oder nutzt darin eigene Mods.
 | Explorer | Modus, Akzent, Schrift in Listen | Aufbau und Symbole der Befehlsleiste sind fest |
 | Dialoge | Schrift und Farben der klassischen Dialoge | Moderne Dialoge behalten Segoe UI |
 | Benachrichtigungen | Modus und Akzent, mit Glas-Look auch Glas und runde Ecken | Aufbau ist fest |
-| Icons | Dieser PC, Benutzer, Netzwerk, Papierkorb | Ordner, Laufwerke und Programme behalten ihre Icons, siehe unten |
+| Icons | Dieser PC, Benutzer, Netzwerk, Papierkorb. Mit Glas-Look auch Ordner, Laufwerke und 67 Apps | Titelzeilen, Infobereich und nicht aufgeführte Apps behalten ihre Icons |
+| Animationen | Weiche Einblendungen, schneller öffnende Untermenüs. Mit Glas-Look: Icons im Dock wachsen unter der Maus, Ordner im Explorer gleiten herein, Listen scrollen weich | Fensteranimationen beim Öffnen und Minimieren sind die von Windows |
 | Mauszeiger | Alle 17 Rollen, scharf bis 400 % | |
 | Windows Terminal | Farbschemata „NEXUS Dark“ und „NEXUS Light“ zur Auswahl | |
 | Sounds | Nicht umgesetzt | NEXUS OS enthält keine |
 
-### Ordner-Icon
+### Ordner-Icon ohne Glas-Look
 
-Das gelbe Standard-Icon aller Ordner lässt sich ohne Administratorrechte nicht
-ändern. Drei Wege über Benutzereinstellungen blieben im Test wirkungslos.
+Ohne Windhawk lässt sich das gelbe Standard-Icon aller Ordner nicht ändern.
 Einzelne Ordner bekommen das Nexus-Icon so: Rechtsklick > **Eigenschaften** >
 **Anpassen** > **Anderes Symbol** und dann
 `%LOCALAPPDATA%\NexusReskin\assets\icons\folder.ico` wählen. Vor dem Entfernen des
@@ -82,6 +84,13 @@ laufende Programme lädt. Der Installer richtet es fertig ein:
 | Windows 11 Start Menu Styler | 1.8 | mods.windhawk.net |
 | Windows 11 Notification Center Styler | 1.8 | mods.windhawk.net |
 | Taskbar height and icon size | 1.3.11 | mods.windhawk.net |
+| Resource Redirect (Icons) | 1.3 | mods.windhawk.net |
+| Taskbar Dock Animation | 1.9.3 | mods.windhawk.net |
+| Smooth Scroll for Win32 | 1.0.6 | mods.windhawk.net |
+| File Explorer Content Animation | 1.0.4 | mods.windhawk.net |
+
+Windhawk lädt beim ersten Start außerdem Symboldateien von Microsoft. Bis dahin
+können Dockhöhe und Animationen kurz fehlen.
 
 - **Geprüfte Downloads:** Für jede Datei steht die Prüfsumme (SHA-256) in
   `windhawk/mods.json`. Weicht eine ab, bricht die Einrichtung ab.
@@ -93,13 +102,30 @@ laufende Programme lädt. Der Installer richtet es fertig ein:
 - **Weitere Mods:** Brauchen sie andere Programme, gib diese in Windhawk unter
   **Settings > Advanced settings > More advanced settings** frei.
 - **Windhawk schon vorhanden:** Deine Einstellungen und Mods bleiben. Nutzt du
-  einen der vier Mods bereits, bekommt er die Nexus-Werte. Beim Entfernen kommen
+  einen der acht Mods bereits, bekommt er die Nexus-Werte. Beim Entfernen kommen
   deine zurück.
 
 Nach einem Windows-Update kann ein Mod ausfallen oder den Explorer stören. Dann den
 Mod in Windhawk abschalten oder `Rueckgaengig.cmd` starten. Reagiert die Taskleiste
 nicht, öffnet `Strg`+`Umschalt`+`Esc` den Task-Manager. Dort startet **Neuen Task
 ausführen** die Datei `%LOCALAPPDATA%\NexusReskin\Rueckgaengig.cmd`.
+
+### App-Icons
+
+Die Icons zeigen vertraute Zeichen auf der Kachel des NEXUS-Logos. Dunkle Kacheln
+stehen für System und Büro, blaue für Internet und Nachrichten, petrolfarbene für
+Medien und Spiele. Die Programme selbst werden nicht verändert.
+
+`windhawk/apps.json` ordnet jedem Icon seine Programme zu. Eine weitere App kommt so
+dazu: `name.ico` und `name.png` (128 Pixel) in `assets/apps` legen, in `apps.json`
+eine Zeile mit `icon`, `exe` und `appId` ergänzen und `Installieren.cmd` starten. Die
+`appId` zeigt der Befehl `Get-StartApps` in PowerShell.
+
+### Weniger Bewegung
+
+Einzelne Animationen lassen sich in Windhawk abschalten: **Taskbar Dock Animation**,
+**Smooth Scroll for Win32** oder **File Explorer Content Animation**. Der Entwickler
+der Dock-Animation nennt seinen Mod noch eine Testversion.
 
 ## Sicherheit
 
@@ -109,6 +135,8 @@ ausführen** die Datei `%LOCALAPPDATA%\NexusReskin\Rueckgaengig.cmd`.
 - Der Glas-Look installiert zusätzlich Windhawk für den ganzen PC, siehe oben.
 - Systemdateien, Windows Update und die Anmeldung bleiben unberührt. Windhawk
   ändert Programme nur im Arbeitsspeicher.
+- `assets/icons/nexus-symbole.dll` enthält nur Icons und keinen Programmcode.
+  `source/build_assets.py` baut sie aus den Quellen neu.
 - Jeder Wert wird vor der ersten Änderung in
   `%LOCALAPPDATA%\NexusReskin\backup` gesichert.
 - `ExecutionPolicy Bypass` in den `.cmd`-Dateien gilt nur für den einen Aufruf.
@@ -131,12 +159,13 @@ ausführen** die Datei `%LOCALAPPDATA%\NexusReskin\Rueckgaengig.cmd`.
 ## Dateien neu erzeugen
 
 `python3 source/build_assets.py` erzeugt Bilder, Icons und Mauszeiger
-neu. Es braucht `cairosvg` und `pillow`.
+neu. Es braucht `cairosvg`, `pillow` und LLVM (`llvm-rc`, `lld-link`).
 
 ## Urheber und Lizenzen
 
 | Dateien | Urheber | Lizenz |
 | --- | --- | --- |
-| `screenshot.png`, `screenshot-hell.png`, `assets/wallpapers`, `assets/icons`, `assets/cursors`, `assets/start`, `source/icons`, `source/nexus-os`, `vorschau.png` | NEXUS OS contributors | CC-BY-SA-4.0 |
+| `screenshot.png`, `screenshot-hell.png`, `app-icons.png`, `assets/wallpapers`, `assets/icons`, `assets/cursors`, `assets/start`, `source/icons`, `source/nexus-os`, `vorschau.png` | NEXUS OS contributors | CC-BY-SA-4.0 |
+| `assets/apps` | Kacheln: NEXUS OS contributors. Zeichen: Lucide, Simple Icons | CC-BY-SA-4.0, Zeichen ISC und CC0, siehe `source/glyphs`. Die Marken gehören ihren Inhabern |
 | Skripte und Vorlagen | NEXUS OS contributors | GPL-3.0-or-later |
 | `assets/fonts/Inter-*.otf` | The Inter Project Authors | OFL-1.1, siehe `assets/fonts/LICENSE.txt` |

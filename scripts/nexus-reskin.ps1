@@ -537,6 +537,13 @@ function Invoke-Windhawk([string]$What) {
 function Install-Glass {
     Write-Host '  Windhawk wird geladen und eingerichtet. Windows fragt gleich nach Administratorrechten ...'
     Invoke-Windhawk 'Install'
+    # Erst wenn der Explorer den Mod für die Icons geladen hat, lohnt es sich, die Icons neu einzulesen.
+    for ($i = 0; $i -lt 20; $i++) {
+        $modules = Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object { $_.Modules.ModuleName }
+        if ($modules -like 'icon-resource-redirect_*') { break }
+        Start-Sleep -Seconds 1
+    }
+    Start-Sleep -Seconds 2
 }
 
 # --- Ablauf --------------------------------------------------------------------
