@@ -587,9 +587,10 @@ function Get-ShellApps {
 function Get-AppIds($App, $Known) {
     # Es zählt die bekannte Kennung, der Dateiname am Ende eines Pfads oder der Name, in der Taskleiste mit Zusatz wie „angeheftet“.
     $ids = @($App.appId)
+    $name = if ($App.PSObject.Properties['name']) { $App.name }
     foreach ($item in $Known) {
         $file = ($item.Id -split '\\')[-1]
-        $named = $App.name -and $item.Name -match "^$([regex]::Escape($App.name))$(if ($item.Dock) { '( [-–] .*| \S+)?' })$"
+        $named = $name -and $item.Name -match "^$([regex]::Escape($name))$(if ($item.Dock) { '( [-–] .*| \S+)?' })$"
         if (($item.Id.Contains('\') -and $App.exe -contains $file) -or $named) { $ids += $item.Id }
     }
     # Zeichen mit eigener Bedeutung in den Regeln des Mods kommen in Kennungen praktisch nicht vor; solche fallen weg.
