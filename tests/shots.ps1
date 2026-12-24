@@ -11,7 +11,7 @@ function StartShots($n) {
  $w=[Windows.Automation.AutomationElement]::FromHandle([K.B]::FindWindow('Windows.UI.Core.CoreWindow','Start'))
  $c=New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::AutomationIdProperty,'ShowAllAppsButton')
  $b=$w.FindFirst('Descendants',$c); if($b){ $b.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 3; Shot "$n-alle"
-  if($n -eq 'an'){ $w.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition) | select -First 40 | %{ "UIA [$($_.Current.ClassName)] id=[$($_.Current.AutomationId)] name=[$($_.Current.Name)]" } } }
+  if($n -eq 'an'){ $w.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition) | Out-Null } }
  Win 0; Start-Sleep 2 }
 Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction SilentlyContinue
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\nexus-reskin.ps1 -Mode $mode
