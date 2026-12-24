@@ -7,6 +7,7 @@ $ErrorActionPreference = 'Stop'
 $script = Join-Path (Split-Path -Parent $PSScriptRoot) 'scripts\nexus-reskin.ps1'
 $engine = 'HKLM:\SOFTWARE\Windhawk\Engine'
 $own = 'taskbar-icon-size'
+$icons = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons'
 $failures = 0
 
 function Assert($Condition, [string]$Text) {
@@ -39,6 +40,8 @@ if ($Existing) {
     Set-ItemProperty "$engine\Settings" Include ''
     Set-ItemProperty "$engine\Mods\$own\Settings" TaskbarHeight 44
     Set-ItemProperty "$engine\Mods\$own" Disabled 1
+    $null = New-Item $icons -Force
+    Set-ItemProperty $icons '3' 'C:\eigenes.ico,0'
 }
 
 # Ein Programm in der Taskleiste, dessen Kennung nur dieser PC kennt.
@@ -54,6 +57,7 @@ Stop-Process -Id $running.Id -Force -ErrorAction SilentlyContinue
 Assert ($code -eq 0) "Installation meldet Erfolg (Code $code)"
 Assert ((Get-Service Windhawk).Status -eq 'Running') 'Windhawk läuft'
 Assert (@(Get-ChildItem "$engine\Mods").Count -eq 13) 'Dreizehn Mods sind eingerichtet'
+Assert ((Get-ItemProperty $icons).'3' -like '*NexusReskin\icons\folder.ico,0' -and (Test-Path "$env:ProgramData\NexusReskin\icons\folder.ico")) 'Neue Ordner-Icons gelten ab dem Start des Explorers'
 Assert ((Get-ItemProperty "$engine\Mods\$own\Settings").TaskbarHeight -eq 64) 'Die Dockhöhe ist gesetzt'
 Assert (Test-Loaded 'StartMenuExperienceHost' 'nexus-start-animation_*.dll') 'Das Startmenü hat die eigene Animation geladen'
 Assert (Test-Loaded 'explorer' 'windows-11-taskbar-styler_*.dll') 'Der Explorer hat den Mod für die Taskleiste geladen'
@@ -96,13 +100,16 @@ if (-not $Existing) {
 $code = Invoke-Reskin '-Action', 'Uninstall'
 Assert ($code -eq 0) "Entfernen meldet Erfolg (Code $code)"
 Assert (-not (Test-Path "$env:LOCALAPPDATA\NexusReskin")) 'Der Ordner NexusReskin ist gelöscht'
+Assert (-not (Test-Path "$env:ProgramData\NexusReskin")) 'Die Ordner-Icons sind gelöscht'
 if ($Existing) {
     Assert ((Get-Service Windhawk).Status -eq 'Running') 'Das eigene Windhawk läuft weiter'
+    Assert ((Get-Item $icons).GetValue('3') -eq 'C:\eigenes.ico,0' -and (Get-Item $icons).ValueCount -eq 1) 'Das eigene Ordner-Icon ist zurück'
     Assert (@(Get-ChildItem "$engine\Mods").PSChildName -eq $own) 'Nur der eigene Mod ist übrig'
     Assert ((Get-ItemProperty "$engine\Mods\$own\Settings").TaskbarHeight -eq 44) 'Der eigene Mod hat wieder seine Einstellungen'
     Assert ((Get-ItemProperty "$engine\Mods\$own").Disabled -eq 1) 'Der eigene Mod ist wieder abgeschaltet'
     Assert ((Get-ItemProperty "$engine\Settings").Exclude -eq 'spiel.exe') 'Die eigenen Ausnahmen sind unverändert'
 } else {
+    Assert (-not (Test-Path $icons)) 'Die Einstellung für Ordner-Icons ist weg'
     Assert (-not (Get-Service Windhawk -ErrorAction SilentlyContinue)) 'Der Dienst Windhawk ist weg'
     Assert (-not (Test-Path "$env:ProgramFiles\Windhawk\windhawk.exe")) 'Das Programm Windhawk ist weg'
     Assert (-not (Test-Path 'HKLM:\SOFTWARE\Windhawk')) 'Die Einstellungen von Windhawk sind weg'

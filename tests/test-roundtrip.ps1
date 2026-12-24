@@ -110,6 +110,10 @@ foreach ($number in 3, 32, 184) {
     $found = [Test.Cursor]::PrivateExtractIconsW("$root\assets\icons\nexus-symbole.dll", -$number, 48, 48, (New-Object IntPtr[] 1), (New-Object 'uint32[]' 1), 1, 0)
     Assert ($found -eq 1) "nexus-symbole.dll enthält Symbol $number"
 }
+foreach ($number in 4, 51380) {
+    $found = [Test.Cursor]::PrivateExtractIconsW("$root\assets\icons\nexus-shell.dll", -$number, 48, 48, (New-Object IntPtr[] 1), (New-Object 'uint32[]' 1), 1, 0)
+    Assert ($found -eq 1) "nexus-shell.dll enthält Symbol $number"
+}
 foreach ($file in Get-ChildItem "$root\assets\icons\*.ico", "$root\assets\apps\*.ico") {
     foreach ($size in 16, 48, 256) {
         Assert ([Test.Cursor]::LoadImage([IntPtr]::Zero, $file.FullName, 1, $size, $size, 0x10) -ne [IntPtr]::Zero) "Windows lädt $($file.Name) in $size px"

@@ -56,7 +56,7 @@ hattest es schon vorher oder nutzt darin eigene Mods.
 | Explorer, Einstellungen, Task-Manager | Modus, Akzent, Schrift in Listen. Mit Glas-Look: Fenster aus Glas | Aufbau und Symbole der Befehlsleiste sind fest |
 | Dialoge | Schrift und Farben der klassischen Dialoge | Moderne Dialoge behalten Segoe UI |
 | Benachrichtigungen | Modus und Akzent, mit Glas-Look auch Glas und runde Ecken | Aufbau ist fest |
-| Icons | Dieser PC, Benutzer, Netzwerk, Papierkorb. Mit Glas-Look auch Ordner, Laufwerke und 73 Apps, dazu „Aktive Anwendungen“ in der Taskleiste | Titelzeilen, Infobereich und nicht aufgeführte Apps behalten ihre Icons |
+| Icons | Dieser PC, Benutzer, Netzwerk, Papierkorb. Mit Glas-Look auch Ordner, Laufwerke, häufige Dateitypen, die Leiste links im Explorer und 73 Apps, dazu „Aktive Anwendungen“ in der Taskleiste | Titelzeilen, Infobereich und nicht aufgeführte Apps behalten ihre Icons |
 | Animationen | Weiche Einblendungen, schneller öffnende Untermenüs. Mit Glas-Look: Icons im Dock wachsen unter der Maus, Ordner im Explorer gleiten herein, Listen scrollen weich, Fenster und Startmenü öffnen ruhiger | Schließen läuft wie bei Windows. Einstellungen, Store-Apps und Spiele öffnen wie bisher |
 | Mauszeiger | Alle 17 Rollen, scharf bis 400 % | |
 | Windows Terminal | Farbschemata „NEXUS Dark“ und „NEXUS Light“ zur Auswahl, Hintergrund aus Glas | |
@@ -150,11 +150,12 @@ der Dock-Animation nennt seinen Mod noch eine Testversion.
 - Ohne Glas-Look gilt alles nur für den angemeldeten Benutzer:
   `HKEY_CURRENT_USER` und `%LOCALAPPDATA%`. Es braucht dann weder
   Administratorrechte noch Downloads.
-- Der Glas-Look installiert zusätzlich Windhawk für den ganzen PC, siehe oben.
+- Der Glas-Look installiert zusätzlich Windhawk für den ganzen PC, siehe oben. Auch die
+  Icons für Ordner, leere Dateien und Laufwerke gelten dann für alle Benutzer.
 - Systemdateien, Windows Update und die Anmeldung bleiben unberührt. Windhawk
   ändert Programme nur im Arbeitsspeicher.
-- `assets/icons/nexus-symbole.dll` enthält nur Icons und keinen Programmcode.
-  `source/build_assets.py` baut sie aus den Quellen neu.
+- `nexus-symbole.dll` und `nexus-shell.dll` in `assets/icons` enthalten nur Icons und
+  keinen Programmcode. `source/build_assets.py` baut sie aus den Quellen neu.
 - Jeder Wert wird vor der ersten Änderung in
   `%LOCALAPPDATA%\NexusReskin\backup` gesichert.
 - `ExecutionPolicy Bypass` in den `.cmd`-Dateien gilt nur für den einen Aufruf.
