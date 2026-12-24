@@ -8,7 +8,7 @@ function Shot($n) { $a=[Windows.Forms.SystemInformation]::VirtualScreen; $p=New-
 Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction SilentlyContinue
 $d="$env:USERPROFILE\Probe"; $null=mkdir $d,"$d\Ordner","$d\Projekt"
 foreach($n in 'Notiz.txt','Einstellung.ini','Modul.dll','Start.bat','Lied.mp3','Film.mp4','Bild.jpg','Foto.png','Unbekannt.xyz','Seite.html'){ 'x' | Set-Content "$d\$n" }; Compress-Archive "$d\Notiz.txt" "$d\Archiv.zip"
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\nexus-reskin.ps1 -Mode $mode | select -Last 12
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\nexus-reskin.ps1 -Mode Dark -Skip $(if($mode -eq 'Light'){'Glass'}else{'Fonts'}) | select -Last 12
 Start-Sleep 3; $sh=New-Object -ComObject Shell.Application; $sh.MinimizeAll(); Start-Sleep 2
 [K.B]::keybd_event(0x5B,0,0,[IntPtr]::Zero); [K.B]::keybd_event(0x45,0,0,[IntPtr]::Zero); [K.B]::keybd_event(0x45,0,2,[IntPtr]::Zero); [K.B]::keybd_event(0x5B,0,2,[IntPtr]::Zero)
 Start-Sleep 9; Shot "$mode-home"
