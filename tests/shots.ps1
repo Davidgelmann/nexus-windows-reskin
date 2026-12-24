@@ -4,7 +4,8 @@ Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type -Namespace K -Name B -MemberDefinition '[DllImport("user32.dll")] public static extern void keybd_event(byte k, byte s, uint f, IntPtr e);'
 if($mode -eq 'Light'){
  foreach($m in 'windows-animations','translucent-windows','windows-11-file-explorer-styler','windows-11-settings-styler','translucent-taskmgr'){
-  $v=(Select-String -Path (Invoke-WebRequest "https://raw.githubusercontent.com/ramensoftware/windhawk-mods/main/mods/$m.wh.cpp" -OutFile "$env:TEMP\$m.cpp" -UseBasicParsing; "$env:TEMP\$m.cpp") -Pattern '@version\s+(\S+)' | select -First 1).Matches[0].Groups[1].Value
+  Invoke-WebRequest "https://raw.githubusercontent.com/ramensoftware/windhawk-mods/main/mods/$m.wh.cpp" -OutFile "$env:TEMP\$m.cpp" -UseBasicParsing
+  $v=(Select-String -Path "$env:TEMP\$m.cpp" -Pattern '@version\s+(\S+)' | select -First 1).Matches[0].Groups[1].Value
   Invoke-WebRequest "https://mods.windhawk.net/mods/$m/${v}_64.dll" -OutFile "$env:TEMP\$m.dll" -UseBasicParsing
   Invoke-WebRequest "https://mods.windhawk.net/mods/$m/$v.wh.cpp" -OutFile "$env:TEMP\$m.site.cpp" -UseBasicParsing
   "MOD $m $v dll=$((Get-FileHash "$env:TEMP\$m.dll").Hash) src=$((Get-FileHash "$env:TEMP\$m.site.cpp").Hash) git=$((Get-FileHash "$env:TEMP\$m.cpp").Hash)" }
