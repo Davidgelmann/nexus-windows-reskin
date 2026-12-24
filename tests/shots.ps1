@@ -14,6 +14,7 @@ function StartShots($n) {
   if($n -eq 'an'){ $w.FindAll('Descendants',[Windows.Automation.Condition]::TrueCondition) | Out-Null } }
  Win 0; Start-Sleep 2 }
 Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction SilentlyContinue
+if($mode -eq 'Light'){ git fetch -q --depth 1 origin 968012a0972be917b275a673e511daa94ee1e5d7; git worktree add -q ..\alt FETCH_HEAD; powershell -NoProfile -ExecutionPolicy Bypass -File ..\alt\scripts\nexus-reskin.ps1 -Mode Dark; Start-Sleep 5; 'ALT fertig' }
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\nexus-reskin.ps1 -Mode $mode
 Start-Sleep 5; HideBox; (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
 explorer.exe $env:USERPROFILE; notepad; win32calc; mspaint; Start-Process ms-settings:; Start-Sleep 12; Shot 'an-fenster'
@@ -25,6 +26,12 @@ foreach($x in 760,820,880){ $null=[K.B]::SetCursorPos($x,868); 1..5|%{[K.B]::mou
 $null=[K.B]::SetCursorPos(300,300); (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 2
 StartShots 'an'
 explorer.exe shell:MyComputerFolder; Start-Sleep 5; Shot 'an-pc'
+$id=(Get-Process explorer | sort StartTime | select -First 1).Id
+$sh=New-Object -ComObject Shell.Application; explorer.exe C:\Windows; Start-Sleep 4
+$w=$sh.Windows() | select -Last 1; $null=[K.B]::SetCursorPos(700,400)
+foreach($p in 'C:\Windows\System32','C:\Users','C:\Program Files','C:\Windows','C:\','C:\Windows\Fonts','C:\Program Files (x86)','C:\Windows\System32'){ $w.Navigate($p); Start-Sleep -Milliseconds 700; 1..8|%{[K.B]::mouse_event(0x800,0,0,-120,[IntPtr]::Zero);Start-Sleep -Milliseconds 50} }
+Start-Sleep 2; Shot 'an-explorer'; 1..4|%{$w.GoBack();Start-Sleep -Milliseconds 400}; Start-Sleep 1
+"STRESS explorer gleich: $((Get-Process explorer).Id -contains $id), Fenster: $($sh.Windows().Count), Absturz: $(@(Get-WinEvent -FilterHashtable @{LogName='Application';ProviderName='Application Error'} -EA 0 | ? {$_.Message -match 'explorer|StartMenu|ShellExp'}).Count)"
 $e=Get-Process explorer; "Mods: " + (($e.Modules | ? { $_.FileName -like '*Windhawk*Mods*' } | % ModuleName | sort -Unique) -join ', ')
 "Symbole: " + ((Get-ChildItem 'C:\ProgramData\Windhawk\Engine\Symbols' -EA 0 | % Name) -join ', ')
 Get-WinEvent -FilterHashtable @{LogName='Application';Id=1000;StartTime=(Get-Date).AddMinutes(-8)} -EA 0 | % { "CRASH " + ($_.Message -split "`n")[0..2] }
