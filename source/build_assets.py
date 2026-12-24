@@ -353,7 +353,8 @@ def main():
     build_apps()
     build_library("nexus-symbole", IMAGERES)
     build_library("nexus-shell", SHELL32)
-    (ASSETS / "icons/zip.ico").write_bytes(container([render(svg(DEFS + ZIP, 256), n) for n in SHELL_SIZES], packed=True))
+    for name, body in {"zip": ZIP, "document": PAGE, "drive": DISK}.items():
+        (ASSETS / f"icons/{name}.ico").write_bytes(container([render(svg(DEFS + body, 256), n) for n in SHELL_SIZES], packed=True))
     render(logo, 96).save(ASSETS / "start/nexus-start.png")
 
     for name, (body, spot) in CURSORS.items():

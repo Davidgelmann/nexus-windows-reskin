@@ -150,7 +150,8 @@ der Dock-Animation nennt seinen Mod noch eine Testversion.
 - Ohne Glas-Look gilt alles nur für den angemeldeten Benutzer:
   `HKEY_CURRENT_USER` und `%LOCALAPPDATA%`. Es braucht dann weder
   Administratorrechte noch Downloads.
-- Der Glas-Look installiert zusätzlich Windhawk für den ganzen PC, siehe oben.
+- Der Glas-Look installiert zusätzlich Windhawk für den ganzen PC, siehe oben. Auch die
+  Icons für Ordner, leere Dateien und Laufwerke gelten dann für alle Benutzer.
 - Systemdateien, Windows Update und die Anmeldung bleiben unberührt. Windhawk
   ändert Programme nur im Arbeitsspeicher.
 - `nexus-symbole.dll` und `nexus-shell.dll` in `assets/icons` enthalten nur Icons und

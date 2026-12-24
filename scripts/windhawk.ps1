@@ -26,6 +26,9 @@ $LogFile = Join-Path $Root 'backup\windhawk.log'
 $Data = Join-Path $env:ProgramData 'Windhawk'
 $Engine = 'HKLM:\SOFTWARE\Windhawk\Engine'
 $Catalog = [IO.File]::ReadAllText((Join-Path $Root 'windhawk\mods.json')) | ConvertFrom-Json
+$IconKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons'
+$IconFolder = Join-Path $env:ProgramData 'NexusReskin\icons'
+$ShellIcons = [ordered]@{ '0' = 'document.ico'; '3' = 'folder.ico'; '4' = 'folder.ico'; '8' = 'drive.ico' }
 $Programs = @($Catalog.mods | ForEach-Object { $_.include -split '\|' } | Select-Object -Unique) -join '|'
 
 function Write-Log([string]$Text) {
@@ -196,6 +199,37 @@ function Copy-Libraries {
     }
 }
 
+function Set-ShellIcons {
+    # Ordner, leere Datei und Laufwerk liest der Explorer schon beim Start, bevor der Icon-Mod da ist.
+    # Dafür gibt es in Windows eine eigene Einstellung. Sie gilt für alle Benutzer, deshalb liegen die Dateien in ProgramData.
+    if (-not $script:State.PSObject.Properties['shellIcons']) {
+        $old = @(foreach ($name in $ShellIcons.Keys) {
+            $value = if (Test-Path $IconKey) { (Get-Item $IconKey).GetValue($name, $null, 'DoNotExpandEnvironmentNames') }
+            [pscustomobject]@{ name = $name; value = $value }
+        })
+        $script:State | Add-Member shellIcons $old
+        $script:State | Add-Member shellIconKey (Test-Path $IconKey)
+        Save-State
+    }
+    $null = New-Item -ItemType Directory -Path $IconFolder -Force
+    if (-not (Test-Path $IconKey)) { $null = New-Item $IconKey }
+    foreach ($name in $ShellIcons.Keys) {
+        Copy-Item -LiteralPath (Join-Path $Root "assets\icons\$($ShellIcons[$name])") -Destination $IconFolder -Force
+        $null = New-ItemProperty $IconKey $name -Value "$IconFolder\$($ShellIcons[$name]),0" -PropertyType String -Force
+    }
+}
+
+function Restore-ShellIcons {
+    if (-not $script:State.PSObject.Properties['shellIcons']) { return }
+    foreach ($entry in $script:State.shellIcons) {
+        if (-not (Test-Path $IconKey)) { break }
+        if ($null -eq $entry.value) { Remove-ItemProperty $IconKey $entry.name -ErrorAction SilentlyContinue }
+        else { $null = New-ItemProperty $IconKey $entry.name -Value $entry.value -PropertyType ExpandString -Force }
+    }
+    if (-not $script:State.shellIconKey -and (Test-Path $IconKey) -and (Get-Item $IconKey).ValueCount -eq 0) { Remove-Item $IconKey }
+    Remove-Item -LiteralPath (Split-Path -Parent $IconFolder) -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 function Install-Glass {
     if ($env:PROCESSOR_ARCHITECTURE -ne 'AMD64') { throw 'Der Glas-Look ist nur für PCs mit Intel- oder AMD-Prozessor vorbereitet.' }
     if ([Environment]::OSVersion.Version.Build -lt 22621) { throw 'Der Glas-Look braucht Windows 11 22H2 oder neuer.' }
@@ -209,6 +243,7 @@ function Install-Glass {
         Install-Windhawk $temp
         Copy-Libraries
         foreach ($mod in $Catalog.mods) { Install-Mod $mod $temp }
+        Set-ShellIcons
     } finally { Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue }
 }
 
@@ -296,6 +331,7 @@ function Remove-Mod($Record) {
 function Uninstall-Glass {
     if (-not (Test-Path -LiteralPath $StateFile)) { return }
     $script:State = [IO.File]::ReadAllText($StateFile) | ConvertFrom-Json
+    Restore-ShellIcons
     foreach ($record in $script:State.mods) { Remove-Mod $record }
 
     $folder = Get-WindhawkFolder
