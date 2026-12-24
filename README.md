@@ -4,6 +4,8 @@ Dieses Paket gibt Windows 11 das Aussehen von
 [NEXUS OS](https://github.com/Davidgelmann/nexus-os). Farben, Logo und
 Hintergrundbilder stammen von dort. Kein Original wurde verändert.
 
+![Der dunkle Modus im Test auf Windows Server 2025](screenshot.png)
+
 ![Mauszeiger und Icons auf dunklem und hellem Grund](vorschau.png)
 
 ## Installieren
@@ -44,13 +46,22 @@ frühere Hintergrundbild, legt es eine Kopie davon in den Ordner Bilder.
 | Hintergrund, Sperrbildschirm | Bilder von NEXUS OS, beim Sperrbildschirm mit Schriftzug | Uhr und Aufbau des Sperrbildschirms sind fest |
 | Startmenü, Taskleiste | Modus, Akzent, zentriert | Glas, Rundung und Dock nur mit Windhawk |
 | Titelzeilen | Hintergrundfarbe von NEXUS OS | Form der Knöpfe ist fest. Programme mit eigener Titelzeile, etwa Browser, bleiben, wie sie sind |
-| Explorer | Modus, Akzent, Ordner-Icon, Schrift in Listen | Aufbau und Symbole der Befehlsleiste sind fest |
+| Explorer | Modus, Akzent, Schrift in Listen | Aufbau und Symbole der Befehlsleiste sind fest |
 | Dialoge | Schrift und Farben der klassischen Dialoge | Moderne Dialoge behalten Segoe UI |
 | Benachrichtigungen | Modus und Akzent | Glas nur mit Windhawk |
-| Icons | Ordner, Dieser PC, Benutzer, Netzwerk, Papierkorb | Downloads, Dokumente, Laufwerke und Programme behalten ihre Icons |
+| Icons | Dieser PC, Benutzer, Netzwerk, Papierkorb | Ordner, Laufwerke und Programme behalten ihre Icons, siehe unten |
 | Mauszeiger | Alle 17 Rollen, scharf bis 400 % | |
 | Windows Terminal | Farbschemata „NEXUS Dark“ und „NEXUS Light“ zur Auswahl | |
 | Sounds | Nicht umgesetzt | NEXUS OS enthält keine |
+
+### Ordner-Icon
+
+Das gelbe Standard-Icon aller Ordner lässt sich ohne Administratorrechte nicht
+ändern. Drei Wege über Benutzereinstellungen blieben im Test wirkungslos.
+Einzelne Ordner bekommen das Nexus-Icon so: Rechtsklick > **Eigenschaften** >
+**Anpassen** > **Anderes Symbol** und dann
+`%LOCALAPPDATA%\NexusReskin\assets\icons\folder.ico` wählen. Vor dem Entfernen des
+Reskins dort **Wiederherstellen** wählen.
 
 ## Glas-Erweiterung mit Windhawk (freiwillig)
 
@@ -114,6 +125,6 @@ neu. Es braucht `cairosvg` und `pillow`.
 
 | Dateien | Urheber | Lizenz |
 | --- | --- | --- |
-| `assets/wallpapers`, `assets/icons`, `assets/cursors`, `assets/start`, `source/icons`, `source/nexus-os`, `vorschau.png` | NEXUS OS contributors | CC-BY-SA-4.0 |
+| `screenshot.png`, `assets/wallpapers`, `assets/icons`, `assets/cursors`, `assets/start`, `source/icons`, `source/nexus-os`, `vorschau.png` | NEXUS OS contributors | CC-BY-SA-4.0 |
 | Skripte und Vorlagen | NEXUS OS contributors | GPL-3.0-or-later |
 | `assets/fonts/Inter-*.otf` | The Inter Project Authors | OFL-1.1, siehe `assets/fonts/LICENSE.txt` |

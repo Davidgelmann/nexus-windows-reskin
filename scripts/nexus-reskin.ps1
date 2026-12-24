@@ -440,7 +440,6 @@ function Install-Icons {
     Set-UserValue $bin '' "$icons\recycle-empty.ico,0" 'ExpandString'
     Set-UserValue $bin 'empty' "$icons\recycle-empty.ico,0" 'ExpandString'
     Set-UserValue $bin 'full' "$icons\recycle-full.ico,0" 'ExpandString'
-    Set-UserValue 'Software\Classes\Directory\DefaultIcon' '' "$icons\folder.ico,0" 'ExpandString'
 }
 
 function Test-InterInstalled {
@@ -530,7 +529,7 @@ function Install-Reskin {
 
     $areas = [ordered]@{
         Colors = 'Farben, Akzent und Titelzeilen'; Wallpaper = 'Desktop-Hintergrund'; LockScreen = 'Sperrbildschirm'; Cursors = 'Mauszeiger'
-        Icons = 'Desktop- und Ordnersymbole'; Fonts = 'Schrift Inter'; Taskbar = 'Taskleiste zentriert'; Terminal = 'Farbschemata für Windows Terminal'
+        Icons = 'Desktopsymbole'; Fonts = 'Schrift Inter'; Taskbar = 'Taskleiste zentriert'; Terminal = 'Farbschemata für Windows Terminal'
     }
     $skipped = @($Skip -split '[,; ]+' | Where-Object { $_ })
     foreach ($name in $skipped) { if (-not $areas.Contains($name)) { throw "Unbekannter Bereich: $name. Möglich sind: $($areas.Keys -join ', ')" } }
