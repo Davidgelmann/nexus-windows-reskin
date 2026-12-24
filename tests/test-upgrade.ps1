@@ -24,9 +24,9 @@ function Get-RedirectTargets {
     return @($key.GetValueNames() | Where-Object { $_ -like '*.redirect' } | ForEach-Object { ($key.GetValue($_) -split ',')[0] })
 }
 
-Invoke-WebRequest "https://codeload.github.com/Davidgelmann/nexus-windows-reskin/zip/$commit" -OutFile "$old.zip" -UseBasicParsing
+git -C $kit archive --format=zip -o "$old.zip" $commit
+if ($LASTEXITCODE) { throw 'The German version is not in the history. Check out the repository with all commits.' }
 Expand-Archive "$old.zip" $old
-$old = (Get-ChildItem $old -Directory).FullName
 
 $arrow = (Get-Item $cursors).GetValue('Arrow', $null, 'DoNotExpandEnvironmentNames')
 $code = Invoke-Reskin $old '-Action', 'Install', '-Mode', 'Dark', '-Skip', 'LockScreen'
