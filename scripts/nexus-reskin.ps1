@@ -564,7 +564,7 @@ function Copy-Kit {
         # Der Explorer hält diese Datei offen. Umbenennen geht trotzdem, Überschreiben nicht.
         $library = Join-Path $Root 'assets\icons\nexus-symbole.dll'
         if (Test-Path -LiteralPath $library) { Move-Item -LiteralPath $library "$library.$(Get-Random)" }
-        Get-ChildItem -Path "$library.*" | Remove-Item -Force -ErrorAction SilentlyContinue
+        Get-ChildItem -Path "$library.*" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
         foreach ($folder in 'assets', 'scripts', 'terminal', 'windhawk') {
             Copy-Item -LiteralPath (Join-Path $Kit $folder) -Destination $Root -Recurse -Force
         }
