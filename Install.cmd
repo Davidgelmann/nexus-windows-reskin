@@ -1,6 +1,7 @@
 @echo off
 rem Starts the installation. Windows asks for administrator rights only for Windhawk (glass look).
 rem "ExecutionPolicy Bypass" applies only to this one call and changes no setting.
+if not exist "%~dp0scripts\nexus-reskin.ps1" (echo Please extract the whole ZIP file first. & pause & exit /b 1)
 setlocal
 echo.
 echo   NEXUS for Windows

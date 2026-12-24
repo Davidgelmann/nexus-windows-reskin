@@ -1,5 +1,5 @@
 AnimationType: 0
-MaxScale: 120
+MaxScale: %DOCK_SCALE%
 EffectRadius: 125
 SpacingFactor: 50
 BounceDelay: 500

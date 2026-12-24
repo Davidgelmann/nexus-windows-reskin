@@ -1,5 +1,5 @@
-TaskbarHeight: 64
-IconSize: 36
-TaskbarButtonWidth: 54
+TaskbarHeight: %DOCK_HEIGHT%
+IconSize: %DOCK_ICON%
+TaskbarButtonWidth: %DOCK_BUTTON%
 IconSizeSmall: 16
 TaskbarButtonWidthSmall: 32

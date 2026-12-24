@@ -1,37 +1,40 @@
+# if startMenuGlass
 styleConstants:
-  - NexusGlass=<WindhawkBlur BlurAmount="24" TintColor="%GLASS%" FallbackColor="%SOLID%"/>
+  - NexusGlass=<WindhawkBlur BlurAmount="%BLUR%" TintColor="%GLASS%" FallbackColor="%SOLID%"/>
   - NexusRim=<LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Offset="0" Color="%RIM_LIGHT%"/><GradientStop Offset="1" Color="%RIM_SOFT%"/></LinearGradientBrush>
+# end
 controlStyles:
+# if startMenuGlass
   - target: Border#AcrylicBorder, Border#AppBorder, Border#AccentAppBorder
     styles:
       - Background:=$NexusGlass
       - BorderBrush:=$NexusRim
       - BorderThickness=1
-      - CornerRadius=24
+      - CornerRadius=%RADIUS_LARGE%
   - target: Border#AcrylicOverlay, Border#LayerBorder, Border#AccentLayerBorder
     styles:
       - Visibility=Collapsed
   - target: Border#dropshadow, Border#StartDropShadow, Border#RootGridDropShadow, Border#DropShadow
     styles:
-      - CornerRadius=24
+      - CornerRadius=%RADIUS_LARGE%
   - target: StartMenu.SearchBoxToggleButton > Grid > Border#BorderElement, StartDocked.SearchBoxToggleButton > Grid > Border#BorderElement
     styles:
       - Background=%FIELD%
       - BorderBrush=%ACCENT%
       - BorderThickness=2
-      - CornerRadius=16
+      - CornerRadius=%RADIUS%
   - target: Border#TaskbarSearchBackground
     styles:
       - Background=%FIELD%
       - BorderBrush=%ACCENT%
       - BorderThickness=2
-      - CornerRadius=16
+      - CornerRadius=%RADIUS%
   - target: StartMenu.FolderModal > Grid > Border
     styles:
       - Background:=$NexusGlass
       - BorderBrush:=$NexusRim
       - BorderThickness=1
-      - CornerRadius=16
+      - CornerRadius=%RADIUS%
   - target: Grid#DroppedFlickerWorkaroundWrapper > Border#BackgroundBorder
     styles:
       - CornerRadius=12
@@ -42,3 +45,4 @@ controlStyles:
       - BorderBrush:=$NexusRim
       - BorderThickness=1
       - CornerRadius=10
+# end

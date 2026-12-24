@@ -1,5 +1,5 @@
 styleConstants:
-  - NexusGlass=<AcrylicBrush BackgroundSource="HostBackdrop" TintColor="%SOLID%" FallbackColor="%SOLID%" TintOpacity="0.55" TintLuminosityOpacity="0.6"/>
+  - NexusGlass=<AcrylicBrush BackgroundSource="HostBackdrop" TintColor="%SOLID%" FallbackColor="%SOLID%" TintOpacity="%WINDOW_OPACITY%" TintLuminosityOpacity="0.6"/>
 controlStyles:
   - target: SplitView#RootSplitView > Grid > Grid#PaneRoot
     styles:

@@ -26,6 +26,8 @@ jobs:
             run: tests\test-windhawk.ps1 -Existing
           - name: Update from the German version
             run: tests\test-upgrade.ps1
+          - name: Settings app
+            run: tests\test-settings.ps1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

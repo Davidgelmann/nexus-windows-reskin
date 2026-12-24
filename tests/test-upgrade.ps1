@@ -31,18 +31,20 @@ Expand-Archive "$old.zip" $old
 $arrow = (Get-Item $cursors).GetValue('Arrow', $null, 'DoNotExpandEnvironmentNames')
 $code = Invoke-Reskin $old '-Action', 'Install', '-Mode', 'Dark', '-Skip', 'LockScreen'
 Assert ($code -eq 0 -and (Test-Path "$root\Rueckgaengig.cmd")) "The German version is installed (code $code)"
-$state = [IO.File]::ReadAllText("$root\backup\state.json")
+function Read-Values { return ([IO.File]::ReadAllText("$root\backup\state.json") | ConvertFrom-Json).values | ConvertTo-Json -Depth 4 }
+$state = Read-Values
 
 $code = Invoke-Reskin $kit '-Action', 'Install', '-Mode', 'Light', '-Skip', 'LockScreen,Glass'
 Assert ($code -eq 0) "Updating without the glass look reports success (code $code)"
 Assert (-not @(Get-RedirectTargets | Where-Object { -not (Test-Path -LiteralPath $_) }).Count) 'The glass look that is still installed keeps its files'
 
-$code = Invoke-Reskin $kit '-Action', 'Install', '-Mode', 'Dark', '-Skip', 'LockScreen'
+$code = Invoke-Reskin $kit '-Action', 'Install', '-Mode', 'Dark'
 Assert ($code -eq 0) "Updating with the glass look reports success (code $code)"
-Assert ([IO.File]::ReadAllText("$root\backup\state.json") -eq $state) 'The backup of the original settings is unchanged'
+Assert ((Read-Values) -eq $state) 'The backup of the original settings is unchanged'
 $targets = Get-RedirectTargets
 Assert ($targets.Count -and -not @($targets | Where-Object { -not (Test-Path -LiteralPath $_) }).Count) 'All icon rules point to existing files'
 Assert (-not @($targets | Where-Object { $_ -like '*nexus-symbole*' }).Count) 'No icon rule uses an old file name'
+Assert (-not (([IO.File]::ReadAllText("$root\config.json") | ConvertFrom-Json).lockScreen)) 'What was skipped in the German version stays off'
 $left = @(foreach ($name in 'Rueckgaengig.cmd', 'windhawk\vorlagen', 'windhawk\eigene', 'windhawk\1-taskleiste.yaml', 'assets\apps\einstellungen.ico', 'assets\icons\nexus-symbole.dll') { if (Test-Path "$root\$name") { $name } })
 Assert (-not $left.Count) "No files with German names are left ($($left -join ', '))"
 Assert (@(Get-ChildItem "$root\windhawk\*.yaml").Count -eq 13 -and (Test-Path "$root\Uninstall.cmd")) 'The new files are there'

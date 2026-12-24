@@ -1,2 +1,2 @@
-backgroundOpacity: 55
+backgroundOpacity: %WINDOW_TINT%
 rowFont: 0

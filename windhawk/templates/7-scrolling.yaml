@@ -1,5 +1,5 @@
 spring:
-  springConstant: 450
+  springConstant: %SCROLL_SPEED%
   dampingX10: 12
   overshoot: 0
 smoothOnly: 0

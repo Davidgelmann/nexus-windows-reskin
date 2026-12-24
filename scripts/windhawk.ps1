@@ -10,15 +10,21 @@
     If this script installs Windhawk, Windhawk may only load into the programs listed
     under include in mods.json. Games, their launchers and anti-cheat programs are not
     touched. A Windhawk that is already installed keeps its own settings and mods.
+
+    Which mods are on follows from config.json, see nexus-config.ps1.
+.PARAMETER Quick
+    Skip the check of Explorer when no mod was turned on or off.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)][ValidateSet('Install', 'Uninstall')][string]$Action,
-    [Parameter(Mandatory = $true)][string]$Root
+    [Parameter(Mandatory = $true)][string]$Root,
+    [switch]$Quick
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
+. (Join-Path $PSScriptRoot 'nexus-config.ps1')
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 
@@ -29,7 +35,13 @@ $Engine = 'HKLM:\SOFTWARE\Windhawk\Engine'
 $Catalog = [IO.File]::ReadAllText((Join-Path $Root 'windhawk\mods.json')) | ConvertFrom-Json
 $IconKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons'
 $IconFolder = Join-Path $env:ProgramData 'NexusReskin\icons'
-$ShellIcons = [ordered]@{ '0' = 'document.ico'; '3' = 'folder.ico'; '4' = 'folder.ico'; '8' = 'drive.ico' }
+$Config = Get-CurrentConfig $Root
+$ShellIcons = switch ($Config.explorerIcons) {
+    'Motifs' { [ordered]@{ '0' = 'icons\document.ico'; '3' = 'icons\folder.ico'; '4' = 'icons\folder.ico'; '8' = 'icons\drive.ico' } }
+    'Folders' { [ordered]@{ '3' = 'icons-classic\folder.ico'; '4' = 'icons-classic\folder.ico' } }
+    default { @{} }
+}
+$script:Switched = $false
 $Programs = @($Catalog.mods | ForEach-Object { $_.include -split '\|' } | Select-Object -Unique) -join '|'
 
 function Write-Log([string]$Text) {
@@ -145,12 +157,27 @@ function Install-Windhawk([string]$Temp) {
 
 function Install-Mod($Mod, [string]$Temp) {
     $key = "$Engine\Mods\$($Mod.id)"
+    $known = @($script:State.mods | Where-Object { $_.id -eq $Mod.id })
+    if (-not (Test-Mod $Config $Mod.id)) {
+        # Turned off in the settings: the user's own mod gets its settings back, ours is only disabled.
+        if (-not $known.Count) { return }
+        if ($known[0].existed) {
+            Remove-Mod $known[0]
+            $script:State.mods = @($script:State.mods | Where-Object { $_.id -ne $Mod.id })
+            Save-State
+            $script:Switched = $true
+        } elseif ((Test-Path $key) -and (Get-Item $key).GetValue('Disabled', 0) -ne 1) {
+            $null = New-ItemProperty $key 'Disabled' -Value 1 -PropertyType DWord -Force
+            $script:Switched = $true
+            Write-Log "Mod $($Mod.id) is off"
+        }
+        return
+    }
     $settings = [ordered]@{}
     foreach ($property in $Mod.defaults.PSObject.Properties) { $settings[$property.Name] = $property.Value }
     $own = Read-Template (Join-Path $Root "windhawk\$($Mod.settings)")
     foreach ($name in $own.Keys) { $settings[$name] = $own[$name] }
 
-    $known = @($script:State.mods | Where-Object { $_.id -eq $Mod.id })
     if (-not $known.Count) {
         $record = [pscustomobject]@{ id = $Mod.id; existed = $false; disabled = 0; settings = $null }
         if (Test-Path $key) {
@@ -185,6 +212,7 @@ function Install-Mod($Mod, [string]$Temp) {
         foreach ($name in $values.Keys) { $null = New-ItemProperty $key $name -Value $values[$name] -PropertyType $(if ($name -eq 'Disabled') { 'DWord' } else { 'String' }) -Force }
     }
     Set-ModSettings $Mod.id $settings
+    if ((Get-Item $key).GetValue('Disabled', 0) -ne 0) { $script:Switched = $true }
     $null = New-ItemProperty $key 'Disabled' -Value 0 -PropertyType DWord -Force
     Write-Log "Mod $($Mod.id) is set up"
 }
@@ -203,8 +231,14 @@ function Copy-Libraries {
 function Set-ShellIcons {
     # Explorer reads folder, blank file and drive at startup, before the icon mod is there.
     # Windows has a setting for them. It applies to all users, so the files are in ProgramData.
+    if (-not $ShellIcons.Count) {
+        Restore-ShellIcons
+        foreach ($name in 'shellIcons', 'shellIconKey') { $script:State.PSObject.Properties.Remove($name) }
+        Save-State
+        return
+    }
     if (-not $script:State.PSObject.Properties['shellIcons']) {
-        $old = @(foreach ($name in $ShellIcons.Keys) {
+        $old = @(foreach ($name in '0', '3', '4', '8') {
             $value = $null
             if (Test-Path $IconKey) { $value = (Get-Item $IconKey).GetValue($name, $null, 'DoNotExpandEnvironmentNames') }
             [pscustomobject]@{ name = $name; value = $value }
@@ -215,19 +249,22 @@ function Set-ShellIcons {
     }
     $null = New-Item -ItemType Directory -Path $IconFolder -Force
     if (-not (Test-Path $IconKey)) { $null = New-Item $IconKey }
+    foreach ($entry in $script:State.shellIcons) { if (-not $ShellIcons.Contains($entry.name)) { Restore-ShellIcon $entry } }
     foreach ($name in $ShellIcons.Keys) {
-        Copy-Item -LiteralPath (Join-Path $Root "assets\icons\$($ShellIcons[$name])") -Destination $IconFolder -Force
-        $null = New-ItemProperty $IconKey $name -Value "$IconFolder\$($ShellIcons[$name]),0" -PropertyType String -Force
+        Copy-Item -LiteralPath (Join-Path $Root "assets\$($ShellIcons[$name])") -Destination $IconFolder -Force
+        $null = New-ItemProperty $IconKey $name -Value "$IconFolder\$(Split-Path -Leaf $ShellIcons[$name]),0" -PropertyType String -Force
     }
+}
+
+function Restore-ShellIcon($Entry) {
+    if (-not (Test-Path $IconKey)) { return }
+    if ($null -eq $Entry.value) { Remove-ItemProperty $IconKey $Entry.name -ErrorAction SilentlyContinue }
+    else { $null = New-ItemProperty $IconKey $Entry.name -Value $Entry.value -PropertyType ExpandString -Force }
 }
 
 function Restore-ShellIcons {
     if (-not $script:State.PSObject.Properties['shellIcons']) { return }
-    foreach ($entry in $script:State.shellIcons) {
-        if (-not (Test-Path $IconKey)) { break }
-        if ($null -eq $entry.value) { Remove-ItemProperty $IconKey $entry.name -ErrorAction SilentlyContinue }
-        else { $null = New-ItemProperty $IconKey $entry.name -Value $entry.value -PropertyType ExpandString -Force }
-    }
+    foreach ($entry in $script:State.shellIcons) { Restore-ShellIcon $entry }
     if (-not $script:State.shellIconKey -and (Test-Path $IconKey) -and (Get-Item $IconKey).ValueCount -eq 0) { Remove-Item $IconKey }
     Remove-Item -LiteralPath (Split-Path -Parent $IconFolder) -Recurse -Force -ErrorAction SilentlyContinue
 }
@@ -257,9 +294,9 @@ function Get-ShellMods {
     return @($names | Where-Object { $_ })
 }
 
-function Wait-ShellMod([int]$Seconds) {
+function Wait-ShellMod([string]$Id, [int]$Seconds) {
     for ($i = 0; $i -lt $Seconds; $i++) {
-        if (@(Get-ShellMods | Where-Object { $_ -like 'windows-11-taskbar-styler_*' }).Count) { return $true }
+        if (@(Get-ShellMods | Where-Object { $_ -like "${Id}_*" }).Count) { return $true }
         Start-Sleep -Seconds 1
     }
     return $false
@@ -273,10 +310,12 @@ function Confirm-Shell {
         return
     }
     if ((Get-Service Windhawk).Status -ne 'Running') { Start-Service Windhawk }
-    if (-not (Wait-ShellMod 20)) {
+    $shell = @($Catalog.mods | Where-Object { $_.include -split '\|' -contains 'explorer.exe' -and (Test-Mod $Config $_.id) })
+    if (-not $shell.Count) { Write-Log 'No mod for Explorer is on'; return }
+    if (-not (Wait-ShellMod $shell[0].id 20)) {
         Write-Log 'Explorer has not loaded the mods yet and is restarted once'
         Stop-Process -Name explorer -Force -ErrorAction SilentlyContinue
-        $null = Wait-ShellMod 30
+        $null = Wait-ShellMod $shell[0].id 30
     }
     # If Explorer keeps crashing with a mod, only new processes are running after each restart.
     $restarts = 0; $known = @()
@@ -289,7 +328,6 @@ function Confirm-Shell {
         if ($restarts -ge 2) { break }
         Start-Sleep -Seconds 1
     }
-    $shell = @($Catalog.mods | Where-Object { $_.include -split '\|' -contains 'explorer.exe' })
     if ($restarts -ge 2) {
         foreach ($mod in $shell) { $null = New-ItemProperty "$Engine\Mods\$($mod.id)" 'Disabled' -Value 1 -PropertyType DWord -Force }
         Write-Log 'Warning: Explorer crashed several times with the mods. The mods for the taskbar and Explorer are therefore turned off again.'
@@ -365,7 +403,10 @@ function Uninstall-Glass {
 $null = New-Item -ItemType Directory -Path (Split-Path -Parent $LogFile) -Force
 [IO.File]::WriteAllText($LogFile, '')
 try {
-    if ($Action -eq 'Install') { Install-Glass; Confirm-Shell } else { Uninstall-Glass }
+    if ($Action -eq 'Install') {
+        Install-Glass
+        if ($Quick -and -not $script:Switched) { Write-Log 'The mods use your new settings' } else { Confirm-Shell }
+    } else { Uninstall-Glass }
     exit 0
 } catch {
     Write-Log "Error: $($_.Exception.Message)"

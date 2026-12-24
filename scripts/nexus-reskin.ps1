@@ -11,27 +11,37 @@
     Before a value is changed for the first time, the original is saved to
     %LOCALAPPDATA%\NexusReskin\backup\state.json.
 .PARAMETER Action
-    Install or Uninstall.
+    Install sets up everything that is turned on in the settings. Apply only changes what
+    differs from the last run and undoes areas that were turned off. Uninstall removes it all.
 .PARAMETER Mode
-    Dark or Light.
+    Dark or Light. Without it, the saved setting counts, at first Dark.
 .PARAMETER Skip
     Areas to leave unchanged, separated by commas: Colors, Wallpaper,
     LockScreen, Cursors, Icons, Fonts, Taskbar, Terminal, Animations, Glass.
+.PARAMETER Config
+    File with settings for Apply, written by the settings app (scripts\nexus-settings.ps1).
+.PARAMETER Force
+    Apply everything again, even what has not changed.
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('Install', 'Uninstall')][string]$Action = 'Install',
-    [ValidateSet('Dark', 'Light')][string]$Mode = 'Dark',
-    [string]$Skip = ''
+    [ValidateSet('Install', 'Apply', 'Uninstall')][string]$Action = 'Install',
+    [ValidateSet('', 'Dark', 'Light')][string]$Mode = '',
+    [string]$Skip = '',
+    [string]$Config = '',
+    [switch]$Force
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
+. (Join-Path $PSScriptRoot 'nexus-config.ps1')
 
 $Kit = Split-Path -Parent $PSScriptRoot
 $Root = Join-Path $env:LOCALAPPDATA 'NexusReskin'
 $BackupDir = Join-Path $Root 'backup'
 $StateFile = Join-Path $BackupDir 'state.json'
+$AppliedFile = Join-Path $BackupDir 'applied.json'
+$ShortcutFile = Join-Path ([Environment]::GetFolderPath('Programs')) 'NEXUS Settings.lnk'
 $TerminalDir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows Terminal\Fragments\NexusReskin'
 $FontDir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'
 $FontKey = 'Software\Microsoft\Windows NT\CurrentVersion\Fonts'
@@ -42,20 +52,13 @@ $Delivery = 'Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager'
 $script:Problems = 0
 $script:Notes = @()
 
-# Colors from desktop/nexus-ui. Windows shows the shade "Light2" as the accent color
-# in dark mode and "Dark1" in light mode. That is where the two accents of NEXUS OS
-# go, #56cfc4 and #0b6e69.
-$AccentRamp = '#a9e8e1', '#56cfc4', '#35a59c', '#1f8a83', '#0b6e69', '#0c454e', '#06201e', '#56cfc4'
+$Settings = if ($Config) { Read-ConfigFile $Config } else { Get-CurrentConfig $Root }
+if ($Mode) { $Settings.mode = $Mode } else { $Mode = $Settings.mode }
+$AccentRamp = Get-AccentRamp $Settings.accent
 $TitleBars = @{
     Dark  = @{ Active = '#0f1416'; Inactive = '#182023' }
     Light = @{ Active = '#f3f5f6'; Inactive = '#ffffff' }
 }
-# Glass as in docs/DESIGN_SYSTEM.md: at least 78% tint (C7) above other windows.
-$GlassColors = @{
-    Dark  = @{ GLASS = '#C7202E3A'; SOLID = '#182023'; RIM_LIGHT = '#99E6FFFB'; RIM_SOFT = '#26E6FFFB'; RIM = '#33E6FFFB'; FIELD = '#990F1416'; ACCENT = '#56CFC4'; MUTED = '#A5B3B9' }
-    Light = @{ GLASS = '#C7FFFFFF'; SOLID = '#FFFFFF'; RIM_LIGHT = '#E6FFFFFF'; RIM_SOFT = '#66D5DCDF'; RIM = '#997F9299'; FIELD = '#99F3F5F6'; ACCENT = '#0B6E69'; MUTED = '#4D5B61' }
-}
-
 function Write-Step([string]$Text) { Write-Host "  - $Text" }
 function Write-Problem([string]$Text) { $script:Problems++; $script:Notes = @($script:Notes) + $Text; Write-Warning $Text }
 
@@ -345,10 +348,27 @@ function Install-Colors {
     Set-UserValue $dwm 'ColorizationAfterglow' (ConvertTo-Argb $AccentRamp[3] 0xc4)
 
     foreach ($name in 'Hilight', 'MenuHilight', 'HotTrackingColor') {
-        Set-UserValue 'Control Panel\Colors' $name '11 110 105' 'String'
+        Set-UserValue 'Control Panel\Colors' $name ((ConvertTo-Bytes $AccentRamp[4]) -join ' ') 'String'
     }
     Set-UserValue 'Control Panel\Colors' 'HilightText' '255 255 255' 'String'
     Update-SystemColors
+}
+
+function Get-Picture([string]$Name, [string]$Default) {
+    # The user's own picture gets a copy, so that it stays when the original is moved. The name of
+    # the copy stands for the path, so a missing picture is never replaced by an earlier one.
+    $source = $Settings["${Name}File"]
+    if (-not $source) { return $Default }
+    $hash = [Security.Cryptography.SHA256]::Create().ComputeHash([Text.Encoding]::UTF8.GetBytes($source.ToLowerInvariant()))
+    $folder = Join-Path $Root 'custom'
+    $copy = Join-Path $folder "$Name-$([BitConverter]::ToString($hash, 0, 4).Replace('-', ''))$([IO.Path]::GetExtension($source))"
+    if (Test-Path -LiteralPath $source) {
+        $null = New-Item -ItemType Directory -Path $folder -Force
+        Copy-Item -LiteralPath $source -Destination $copy -Force
+        Get-ChildItem -LiteralPath $folder -Filter "$Name-*" | Where-Object { $_.FullName -ne $copy } | Remove-Item -Force -ErrorAction SilentlyContinue
+    }
+    if (-not (Test-Path -LiteralPath $copy)) { throw "The picture is missing: $source" }
+    return $copy
 }
 
 function Install-Wallpaper {
@@ -377,12 +397,12 @@ function Install-Wallpaper {
         $script:State.wallpaper = [pscustomobject]@{ copy = $copy; position = $position; monitors = $monitors }
         Save-State
     }
-    $file = Join-Path $Root "assets\wallpapers\nexus-$($Mode.ToLower()).png"
+    $file = Get-Picture 'wallpaper' (Join-Path $Root "assets\wallpapers\nexus-$($Mode.ToLower()).png")
     Write-UserValue $desktop 'WallpaperStyle' '10' 'String'
     Write-UserValue $desktop 'TileWallpaper' '0' 'String'
     if (-not [NexusReskin.Native]::SetWallpaperSimple($file)) { throw 'Windows did not accept the picture.' }
     if (Get-Process 'wallpaper32', 'wallpaper64', 'livelywpf', 'lively' -ErrorAction SilentlyContinue) {
-        Write-Problem 'A program for animated wallpapers, such as Wallpaper Engine, is running and covers the Nexus picture. Close it to see the picture.'
+        Write-Problem 'A program for animated wallpapers, such as Wallpaper Engine, is running and covers the NEXUS picture. Close it to see the picture.'
     }
 }
 
@@ -428,7 +448,7 @@ function Install-LockScreen {
         foreach ($name in 'RotatingLockScreenEnabled', 'RotatingLockScreenOverlayEnabled') {
             if (Get-UserValue $Delivery $name) { Write-UserValue $Delivery $name 0 'DWord' }
         }
-        Set-LockScreenImage (Join-Path $Root "assets\wallpapers\nexus-lockscreen-$($Mode.ToLower()).png")
+        Set-LockScreenImage (Get-Picture 'lockScreen' (Join-Path $Root "assets\wallpapers\nexus-lockscreen-$($Mode.ToLower()).png"))
     } catch {
         # The picture is still the old one, only Spotlight has to be turned back on.
         if ($first) {
@@ -462,10 +482,11 @@ function Install-Cursors {
 
 function Install-Icons {
     $icons = Join-Path $Root 'assets\icons'
+    $set = if ($Settings.explorerIcons -eq 'Folders') { Join-Path $Root 'assets\icons-classic' } else { $icons }
     $clsid = "$Explorer\CLSID"
-    Set-UserValue "$clsid\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\DefaultIcon" '' "$icons\this-pc.ico,0" 'ExpandString'
-    Set-UserValue "$clsid\{59031A47-3F72-44A7-89C5-5595FE6B30EE}\DefaultIcon" '' "$icons\user-folder.ico,0" 'ExpandString'
-    Set-UserValue "$clsid\{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}\DefaultIcon" '' "$icons\network.ico,0" 'ExpandString'
+    Set-UserValue "$clsid\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\DefaultIcon" '' "$set\this-pc.ico,0" 'ExpandString'
+    Set-UserValue "$clsid\{59031A47-3F72-44A7-89C5-5595FE6B30EE}\DefaultIcon" '' "$set\user-folder.ico,0" 'ExpandString'
+    Set-UserValue "$clsid\{F02C1A0D-BE21-4350-88B0-7367FC96EF3C}\DefaultIcon" '' "$set\network.ico,0" 'ExpandString'
     $bin = "$clsid\{645FF040-5081-101B-9F08-00AA002F954E}\DefaultIcon"
     # Windows writes the current state here itself. "Empty" is a safe start.
     Set-UserValue $bin '' "$icons\recycle-empty.ico,0" 'ExpandString'
@@ -520,8 +541,8 @@ function Install-Fonts {
 }
 
 function Install-Taskbar {
-    # Centered, like the dock of NEXUS OS.
-    Set-UserValue "$Explorer\Advanced" 'TaskbarAl' 1
+    # Centered by default, like the dock of NEXUS OS.
+    Set-UserValue "$Explorer\Advanced" 'TaskbarAl' ([int]($Settings.taskbar -eq 'Center'))
 }
 
 function Install-Terminal {
@@ -542,6 +563,7 @@ function Install-Animations {
 function Invoke-Windhawk([string]$What) {
     $file = Join-Path $Root 'scripts\windhawk.ps1'
     $arguments = "-NoProfile -ExecutionPolicy Bypass -File `"$file`" -Action $What -Root `"$Root`""
+    if ($Action -eq 'Apply' -and -not $Force) { $arguments += ' -Quick' }
     $shell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     try {
         $process = Start-Process $shell $arguments -Verb RunAs -WindowStyle Hidden -PassThru -Wait
@@ -567,7 +589,7 @@ function Clear-IconCache {
     for ($i = 0; $i -lt 8 -and -not (Get-Process explorer -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
     if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
     # The mod arrives shortly after the start. Explorer drops what it has read until then when the icon size changes.
-    if ($Action -eq 'Install') {
+    if ($Action -ne 'Uninstall' -and $Settings.windhawk -and (Test-Mod $Settings 'icon-resource-redirect')) {
         for ($i = 0; $i -lt 20; $i++) {
             if (@(Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Modules.ModuleName } catch { } } | Where-Object { $_ -like 'icon-resource-redirect_*' }).Count) { break }
             Start-Sleep -Seconds 1
@@ -584,10 +606,14 @@ function Clear-IconCache {
 }
 
 function Install-Glass {
-    Write-Host '  Windhawk is being downloaded and set up. Windows will ask for administrator rights.'
-    Write-Host '  This takes about two minutes. The taskbar may disappear for a moment ...'
+    Write-Host '  Windhawk is being set up. Windows will ask for administrator rights.'
+    Write-Host '  This can take about two minutes. The taskbar may disappear for a moment ...'
     Invoke-Windhawk 'Install'
-    Clear-IconCache
+    $icons = "$KitVersion|$($Settings.explorerIcons)|$($Settings.appIcons)"
+    if ($Action -eq 'Install' -or $Force -or $script:Applied['IconCache'] -ne $icons) {
+        Clear-IconCache
+        $script:Applied['IconCache'] = $icons
+    }
 }
 
 # --- Main steps ----------------------------------------------------------------
@@ -628,6 +654,7 @@ function Get-AppIds($App, $Known) {
 function Get-AppIconSettings {
     # windhawk\apps.json lists the programs for each icon. The rules for the dock, Start menu and Explorer are built from it.
     $dock = ''; $start = ''; $files = ''
+    if (-not $Settings.appIcons) { return @{} }
     $known = @(Get-ShellApps); $used = @()
     foreach ($app in ([IO.File]::ReadAllText((Join-Path $Root 'windhawk\apps.json')) | ConvertFrom-Json)) {
         $icon = Join-Path $Root "assets\apps\$($app.icon)"
@@ -641,7 +668,7 @@ function Get-AppIconSettings {
         foreach ($file in $app.exe) { $files += "  - original: '*\$file'`n    redirect: '$("$icon.ico".Replace("'", "''"))'`n" }
     }
     $plain = @($known | Where-Object { $_.Dock -and $used -notcontains $_.Id } | ForEach-Object { "$($_.Name) ($($_.Id))" } | Select-Object -Unique)
-    if ($plain.Count) { Write-Host "  - In the taskbar without a Nexus icon: $($plain -join '; ')" }
+    if ($plain.Count) { Write-Host "  - In the taskbar without a NEXUS icon: $($plain -join '; ')" }
     return @{ '1-taskbar.yaml' = $dock; '2-start-menu.yaml' = $start; '5-icons.yaml' = $files }
 }
 
@@ -650,22 +677,21 @@ function Copy-Kit {
     $null = New-Item -ItemType Directory -Path $BackupDir -Force
     if ($Kit -ne $Root) {
         # Explorer keeps these files open. They can still be renamed, but not overwritten.
-        foreach ($name in 'nexus-icons.dll', 'nexus-shell.dll') {
-            $library = Join-Path $Root "assets\icons\$name"
+        foreach ($name in 'icons\nexus-icons.dll', 'icons\nexus-shell.dll', 'icons-classic\nexus-icons.dll') {
+            $library = Join-Path $Root "assets\$name"
             if (Test-Path -LiteralPath $library) { Move-Item -LiteralPath $library "$library.$(Get-Random)" }
             Get-ChildItem -Path "$library.*" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
         }
         foreach ($folder in 'assets', 'scripts', 'terminal', 'windhawk') {
             Copy-Item -LiteralPath (Join-Path $Kit $folder) -Destination $Root -Recurse -Force
         }
-        Copy-Item -LiteralPath (Join-Path $Kit 'Uninstall.cmd') -Destination $Root -Force
+        foreach ($file in 'Uninstall.cmd', 'Customize.cmd') { Copy-Item -LiteralPath (Join-Path $Kit $file) -Destination $Root -Force }
     }
-    # The templates become Windhawk settings with the colors of the chosen mode.
-    $values = $GlassColors[$Mode] + @{ NEXUS = [Security.SecurityElement]::Escape($Root); FOLDER = $Root.Replace("'", "''") }
+    # The templates become Windhawk settings with the chosen colors, sizes and effects.
+    $values = Get-TemplateValues $Settings $Root
     $icons = Get-AppIconSettings
     foreach ($file in Get-ChildItem -LiteralPath (Join-Path $Root 'windhawk\templates') -Filter '*.yaml') {
-        $text = [IO.File]::ReadAllText($file.FullName)
-        foreach ($name in $values.Keys) { $text = $text.Replace("%$name%", $values[$name]) }
+        $text = Expand-Template ([IO.File]::ReadAllText($file.FullName)) $Settings $values
         if ($icons.ContainsKey($file.Name)) { $text = $text.TrimEnd() + "`n" + $icons[$file.Name] }
         [IO.File]::WriteAllText((Join-Path $Root "windhawk\$($file.Name)"), $text)
     }
@@ -691,6 +717,100 @@ function Remove-OldFiles {
     Remove-Item -LiteralPath (Join-Path $Root 'Rueckgaengig.cmd') -Force -ErrorAction SilentlyContinue
 }
 
+function New-Shortcut {
+    # The settings app in the Start menu.
+    if ($script:State.files -notcontains $ShortcutFile) { $script:State.files = @($script:State.files) + $ShortcutFile; Save-State }
+    $link = (New-Object -ComObject WScript.Shell).CreateShortcut($ShortcutFile)
+    $link.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $link.Arguments = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$Root\scripts\nexus-settings.ps1`""
+    $link.WorkingDirectory = $env:SystemRoot
+    $link.IconLocation = "$Root\assets\icons\nexus.ico"
+    $link.WindowStyle = 7
+    $link.Description = 'Change the colors, icons, glass and animations of the NEXUS reskin'
+    $link.Save()
+}
+
+function Test-Applied([string]$Area) {
+    if ($Area -eq 'Glass') { return Test-Path -LiteralPath (Join-Path $BackupDir 'windhawk.json') }
+    if ($Area -eq 'Terminal') { return Test-Path -LiteralPath $TerminalDir }
+    # An uninstall that failed halfway can leave only the picture in the backup.
+    if ($Area -eq 'Wallpaper' -and $null -ne $script:State.wallpaper) { return $true }
+    if ($Area -eq 'LockScreen' -and $null -ne $script:State.lockscreen) { return $true }
+    if ($Area -eq 'Colors' -and $Action -ne 'Uninstall' -and $script:Applied['ColorsKept']) { return $false }
+    return [bool]@($script:State.values | Where-Object { (Get-RecordArea $_) -eq $Area }).Count
+}
+
+function Restore-Records($Records) {
+    # One value that cannot be written, for example because of a policy, must not stop the others.
+    $failed = @()
+    foreach ($record in $Records) {
+        try { Restore-UserValue $record } catch { $failed += [pscustomobject]@{ Record = $record; Reason = $_.Exception.Message } }
+    }
+    return $failed
+}
+
+function Restore-Area([string]$Area) {
+    # Puts back the original settings of one area. What fails stays in the backup.
+    if ($Area -eq 'Glass') {
+        Write-Host '  The glass look is being removed. Windows will ask for administrator rights ...'
+        Invoke-Windhawk 'Uninstall'
+        Clear-IconCache
+        return
+    }
+    if ($Area -eq 'Terminal') { Remove-Item -LiteralPath $TerminalDir -Recurse -Force; return }
+    $records = @($script:State.values | Where-Object { (Get-RecordArea $_) -eq $Area })
+    $failed = @(Restore-Records $records)
+    switch ($Area) {
+        'Wallpaper' {
+            Restore-Wallpaper
+            # Changing the picture sets the type to "Picture". Slideshow and Spotlight need the old value.
+            $null = Restore-Records @($records | Where-Object { $_.key -eq "$Explorer\Wallpapers" })
+            $script:State.wallpaper = $null
+        }
+        'LockScreen' {
+            if ($null -ne $script:State.lockscreen -and $script:State.lockscreen.file) {
+                Set-LockScreenImage $script:State.lockscreen.file
+                $failed = @(Restore-Records $records)
+            }
+            $script:State.lockscreen = $null
+        }
+        'Cursors' { [NexusReskin.Native]::ReloadCursors() }
+        'Fonts' {
+            foreach ($file in @($script:State.files | Where-Object { $_ -like '*NexusReskin-Inter*' })) {
+                $null = [NexusReskin.Native]::RemoveFontResource($file)
+                try { if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force } }
+                catch { Write-Host "  - $file is still in use and can be deleted after you sign in again." }
+                if (-not (Test-Path -LiteralPath $file)) { $script:State.files = @($script:State.files | Where-Object { $_ -ne $file }) }
+            }
+            [NexusReskin.Native]::AnnounceFonts()
+        }
+        'Colors' {
+            Update-SystemColors
+            [NexusReskin.Native]::Announce()
+            Set-WindowColors @($records | Where-Object { $_.key -eq $Dwm -and $_.exists -and $_.kind -eq 'DWord' })
+        }
+    }
+    $automatic = @($records | Where-Object { $_.name -eq 'AutoColorization' -and $_.data -eq 1 }).Count
+    if ($Area -eq 'Colors' -and $Action -ne 'Uninstall' -and $automatic -and $null -ne $script:State.wallpaper) {
+        # Windows now takes the accent from the picture of the reskin. That must never become the "original".
+        $script:Applied['ColorsKept'] = $true
+    } else {
+        $script:State.values = @($script:State.values | Where-Object { (Get-RecordArea $_) -ne $Area }) + @($failed | ForEach-Object { $_.Record })
+        Save-State
+    }
+    if ($failed.Count) { throw "$($failed.Count) values could not be restored, first $($failed[0].Record.key)\$($failed[0].Record.name): $($failed[0].Reason)" }
+}
+
+function Read-Applied {
+    # What the last run set up, so that Apply can leave the rest alone.
+    $script:Applied = @{}
+    if (Test-Path -LiteralPath $AppliedFile) {
+        foreach ($property in ([IO.File]::ReadAllText($AppliedFile) | ConvertFrom-Json).PSObject.Properties) { $script:Applied[$property.Name] = $property.Value }
+    }
+}
+
+function Save-Applied { [IO.File]::WriteAllText($AppliedFile, ([pscustomobject]$script:Applied | ConvertTo-Json)) }
+
 function Install-Reskin {
     $contrast = [int]"0$(Get-UserValue 'Control Panel\Accessibility\HighContrast' 'Flags')"
     if ($contrast -band 1) {
@@ -704,29 +824,55 @@ function Install-Reskin {
     $script:State = Read-State
     if ($null -eq $script:State) { $script:State = New-State; Save-State }
 
-    $areas = [ordered]@{
-        Colors = 'Colors, accent and title bars'; Wallpaper = 'Wallpaper'; LockScreen = 'Lock screen'; Cursors = 'Cursors'
-        Icons = 'Desktop icons'; Fonts = 'Inter font'; Taskbar = 'Centered taskbar'; Terminal = 'Color schemes for Windows Terminal'
-        Animations = 'Windows animations'
-        Glass = 'Glass look, app icons and animations with Windhawk'
-    }
+    Read-Applied
     $skipped = @($Skip -split '[,; ]+' | Where-Object { $_ })
-    foreach ($name in $skipped) { if (-not $areas.Contains($name)) { throw "Unknown area: $name. Available areas: $($areas.Keys -join ', ')" } }
+    foreach ($name in $skipped) { if (-not $Areas.Contains($name)) { throw "Unknown area: $name. Available areas: $($Areas.Keys -join ', ')" } }
+    if ($Action -eq 'Install') {
+        # Skipped parts that were never set up stay off, until they are turned on in the settings app.
+        if ($skipped -notcontains 'Glass') { $Settings.windhawk = $true }
+        foreach ($area in $skipped) { if (-not (Test-Applied $area)) { $Settings[$Areas[$area].Switch] = $(if ($area -eq 'Taskbar') { 'Unchanged' } else { $false }) } }
+    }
+    # The Windhawk part reads this file, too.
+    Save-Config $Settings (Join-Path $Root 'config.json')
+
     $colorsDone = $false
     # Without a glass look from an earlier run, nothing in Windhawk points to the old files.
-    $glassDone = -not (Test-Path -LiteralPath (Join-Path $BackupDir 'windhawk.json'))
-    foreach ($area in $areas.Keys) {
-        if ($skipped -contains $area) { Write-Step "$($areas[$area]): skipped"; continue }
+    $glassDone = -not (Test-Applied 'Glass')
+    foreach ($area in $Areas.Keys) {
+        $title = $Areas[$area].Title
+        if ($skipped -contains $area) { Write-Step "${title}: skipped"; continue }
+        $signature = Get-Signature $Settings $area
+        $before = $script:Problems
         try {
-            & "Install-$area"
-            if ($area -eq 'Colors') { $colorsDone = $true }
-            Write-Step "$($areas[$area]): done"
+            if (-not (Test-Area $Settings $area)) {
+                $active = Test-Applied $area
+                $script:Applied.Remove($area)
+                Save-Applied
+                if ($active) { Restore-Area $area; Write-Step "${title}: restored" } else { Write-Step "${title}: off" }
+                if ($area -eq 'Glass') { $script:Applied.Remove('IconCache') }
+            } elseif ($Action -eq 'Apply' -and -not $Force -and $script:Applied[$area] -eq $signature -and (Test-Applied $area)) {
+                Write-Step "${title}: unchanged"
+                continue
+            } else {
+                # If this run is interrupted, the next one must not take the area for finished.
+                $script:Applied.Remove($area)
+                Save-Applied
+                & "Install-$area"
+                if ($area -eq 'Colors') { $script:Applied.Remove('ColorsKept') }
+                if ($area -eq 'Colors') { $colorsDone = $true }
+                Write-Step "${title}: done"
+                # After a problem, the next run tries again.
+                if ($script:Problems -eq $before -or $area -eq 'Wallpaper') { $script:Applied[$area] = $signature }
+            }
             if ($area -eq 'Glass') { $glassDone = $true }
         } catch {
-            Write-Problem "$($areas[$area]): not changed. $($_.Exception.Message)"
+            $script:Applied.Remove($area)
+            Write-Problem "${title}: not changed. $($_.Exception.Message)"
         }
     }
+    Save-Applied
     if ($glassDone) { Remove-OldFiles }
+    try { New-Shortcut } catch { Write-Problem "Start menu entry: $($_.Exception.Message)" }
     [NexusReskin.Native]::Announce()
     if ($colorsDone) {
         $names = 'AccentColor', 'AccentColorInactive', 'ColorPrevalence', 'ColorizationColor', 'ColorizationAfterglow'
@@ -741,6 +887,7 @@ function Install-Reskin {
         Write-Host ''
     }
     Write-Host 'Done. Sign out and back in once, so that the font, icons and title bars are right everywhere.'
+    Write-Host 'To change colors, icons, glass and animations, open "NEXUS Settings" in the Start menu.'
     Write-Host "To undo everything: $Root\Uninstall.cmd"
     Write-Host "Log: $BackupDir\installation.log"
     $null = Stop-Transcript
@@ -749,40 +896,14 @@ function Install-Reskin {
 function Uninstall-Reskin {
     $script:State = Read-State
     if ($null -eq $script:State) { Write-Host 'The reskin is not installed. There is nothing to restore.'; return }
+    Remove-Item -LiteralPath $AppliedFile -Force -ErrorAction SilentlyContinue
 
-    if (Test-Path -LiteralPath (Join-Path $BackupDir 'windhawk.json')) {
-        Write-Host '  The glass look is being removed. Windows will ask for administrator rights ...'
-        try { Invoke-Windhawk 'Uninstall'; Clear-IconCache; Write-Step 'Glass look: removed' } catch { Write-Problem "Glass look: $($_.Exception.Message)" }
+    # Colors come last, because changing the wallpaper can touch them.
+    foreach ($area in @('Glass') + @($Areas.Keys | Where-Object { $_ -notin 'Glass', 'Colors' }) + 'Colors') {
+        if (-not (Test-Applied $area)) { continue }
+        try { Restore-Area $area; Write-Step "$($Areas[$area].Title): restored" } catch { Write-Problem "$($Areas[$area].Title): $($_.Exception.Message)" }
     }
-
-    $failed = @(); $wallpaperDone = $false; $lockDone = $false
-    foreach ($record in $script:State.values) {
-        try { Restore-UserValue $record } catch { $failed += $record; Write-Problem "$($record.key)\$($record.name): $($_.Exception.Message)" }
-    }
-    Write-Step 'Settings: restored'
-
-    try {
-        Restore-Wallpaper
-        # Changing the picture sets the type to "Picture". Slideshow and Spotlight need the old value.
-        foreach ($record in $script:State.values) { if ($record.key -eq "$Explorer\Wallpapers") { Restore-UserValue $record } }
-        $wallpaperDone = $true
-        Write-Step 'Wallpaper: restored'
-    } catch { Write-Problem "Wallpaper: $($_.Exception.Message)" }
-
-    if ($null -ne $script:State.lockscreen) {
-        try {
-            if ($script:State.lockscreen.file) { Set-LockScreenImage $script:State.lockscreen.file }
-            foreach ($record in $script:State.values) { if ($record.key -eq $Delivery) { Restore-UserValue $record } }
-            $lockDone = $true
-            Write-Step 'Lock screen: restored'
-        } catch { Write-Problem "Lock screen: $($_.Exception.Message)" }
-    }
-
-    foreach ($file in $script:State.files) {
-        $null = [NexusReskin.Native]::RemoveFontResource($file)
-        try { if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force } }
-        catch { Write-Host "  - $file is still in use and can be deleted after you sign in again." }
-    }
+    foreach ($file in $script:State.files) { if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file -Force -ErrorAction SilentlyContinue } }
     # Only delete keys that the reskin created and that are empty. Deepest first.
     foreach ($key in ($script:State.keys | Sort-Object Length -Descending)) {
         $handle = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($key)
@@ -791,21 +912,9 @@ function Uninstall-Reskin {
         $handle.Close()
         if ($empty) { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKey($key, $false) }
     }
-    if (Test-Path -LiteralPath $TerminalDir) { Remove-Item -LiteralPath $TerminalDir -Recurse -Force }
-
-    Update-SystemColors
-    [NexusReskin.Native]::ReloadCursors()
-    [NexusReskin.Native]::AnnounceFonts()
-    [NexusReskin.Native]::Announce()
-    Set-WindowColors @($script:State.values | Where-Object { $_.key -eq $Dwm -and $_.exists -and $_.kind -eq 'DWord' })
-
     Write-Host ''
     if ($script:Problems) {
-        # Keep only what failed, otherwise a later run would bring back outdated values.
-        $script:State.values = @($failed)
-        if ($wallpaperDone) { $script:State.wallpaper = $null }
-        if ($lockDone) { $script:State.lockscreen = $null }
-        Save-State
+        # The backup now only holds what failed.
         Write-Host "Some things could not be restored. The backup therefore stays in $BackupDir."
         return
     }
@@ -816,14 +925,14 @@ function Uninstall-Reskin {
 }
 
 if ($PSVersionTable.PSEdition -ne 'Desktop') {
-    throw 'Please start this with Windows PowerShell 5.1 (powershell.exe). The easiest way is Install.cmd or Uninstall.cmd.'
+    throw 'Please start this with Windows PowerShell 5.1 (powershell.exe). The easiest way is Install.cmd, Customize.cmd or Uninstall.cmd.'
 }
 Import-Native
-if ($Action -eq 'Install') {
-    Write-Host "Installing the Nexus reskin ($Mode) ..."
+if ($Action -ne 'Uninstall') {
+    Write-Host $(if ($Action -eq 'Apply') { 'Applying your settings ...' } else { "Installing the NEXUS reskin ($Mode) ..." })
     Install-Reskin
 } else {
-    Write-Host 'Removing the Nexus reskin ...'
+    Write-Host 'Removing the NEXUS reskin ...'
     Uninstall-Reskin
 }
 exit [int]($script:Problems -gt 0)

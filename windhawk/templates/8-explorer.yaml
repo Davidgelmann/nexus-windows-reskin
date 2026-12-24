@@ -1,4 +1,4 @@
-duration: 420
+duration: %FOLDER_TIME%
 distance: 60
 fade: 1
 motion: 1
