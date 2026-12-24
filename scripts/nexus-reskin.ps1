@@ -2,12 +2,11 @@
 .SYNOPSIS
     Installiert den Nexus-OS-Look für Windows oder macht ihn rückgängig.
 .DESCRIPTION
-    Ändert nur Einstellungen des angemeldeten Benutzers (HKEY_CURRENT_USER) und
-    Dateien in seinem Profil. Braucht keine Administratorrechte, lädt nichts
-    herunter und fasst weder Systemdateien noch die Anmeldung an.
+    Ändert Einstellungen des angemeldeten Benutzers (HKEY_CURRENT_USER) und Dateien
+    in seinem Profil. Systemdateien und die Anmeldung bleiben unberührt.
 
-    Ausnahme ist der Bereich Glass: Er richtet das Programm Windhawk ein und
-    startet dafür scripts\windhawk.ps1 mit Administratorrechten.
+    Nur der Bereich Glass geht darüber hinaus: Er lädt das Programm Windhawk und
+    richtet es mit Administratorrechten ein, siehe scripts\windhawk.ps1.
 
     Vor der ersten Änderung eines Werts wird das Original in
     %LOCALAPPDATA%\NexusReskin\backup\state.json gesichert.
