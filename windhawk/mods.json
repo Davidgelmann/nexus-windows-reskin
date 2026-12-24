@@ -1,0 +1,46 @@
+{
+  "windhawk": {
+    "version": "1.7.3",
+    "url": "https://github.com/ramensoftware/windhawk/releases/download/v1.7.3/windhawk_setup.exe",
+    "sha256": "5116CC1703384AAC88B8D7A3B57F172AEA5DA32B6DF7355FB2F8247D23813C8F"
+  },
+  "programs": "explorer.exe|StartMenuExperienceHost.exe|SearchHost.exe|SearchApp.exe|ShellExperienceHost.exe|ShellHost.exe",
+  "mods": [
+    {
+      "id": "windows-11-taskbar-styler",
+      "version": "1.11.2",
+      "include": "explorer.exe",
+      "settings": "1-taskleiste.yaml",
+      "defaults": { "clickThroughTaskbar": 0, "xamlDiagnosticsHandling": "alert", "themeResourceVariables[0]": "" },
+      "dll": "F4463E1176D063B1C659A58CD63620B3955DEED269EB84DBA4C00FF5F0E93495",
+      "source": "91FF9039DFB79DD0C838DDAB448329C7C5A8FEA48919F3E6363387D3E2380E23"
+    },
+    {
+      "id": "windows-11-start-menu-styler",
+      "version": "1.8",
+      "include": "StartMenuExperienceHost.exe|SearchHost.exe|SearchApp.exe",
+      "settings": "2-startmenue.yaml",
+      "defaults": { "theme": "", "disableNewStartMenuLayout": "", "themeResourceVariables[0]": "", "webContentStyles[0].target": "", "webContentStyles[0].styles[0]": "", "webContentCustomJs": "" },
+      "dll": "3C4BDE0F0F13C1AC4D151AAC0E793016E0B7FF4A1B68C8C5D73AA33D1CAAF47A",
+      "source": "23CC778D1A99802F0D1A1838176704A2EF9FD4DFBE9821E74AB25F8FA86EB0D5"
+    },
+    {
+      "id": "windows-11-notification-center-styler",
+      "version": "1.8",
+      "include": "ShellExperienceHost.exe|ShellHost.exe",
+      "settings": "3-benachrichtigungen.yaml",
+      "defaults": { "theme": "", "themeResourceVariables[0]": "" },
+      "dll": "8928276296F1AB2CF55C8AFFFCCFC9C663519F21814EA80F32C4F0E6CDE4239B",
+      "source": "BDE7D763E1D2E2F0BE98C6CA6D85D65796975D6005405C5BDB388F565075D1AC"
+    },
+    {
+      "id": "taskbar-icon-size",
+      "version": "1.3.11",
+      "include": "explorer.exe",
+      "settings": "4-dockhoehe.yaml",
+      "defaults": {},
+      "dll": "08465FDBA44F98D4DDAAA6FC02CCBB61A4D6AC29540DF051CFBB86B4081DD51A",
+      "source": "0EF2201C39EC4E396503509B218768ABF25D98F09CAFA013D32E865A934BDB1F"
+    }
+  ]
+}

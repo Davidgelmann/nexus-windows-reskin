@@ -72,7 +72,7 @@ New-ItemProperty 'HKCU:\Software\Microsoft\Windows\DWM' AccentColor -Value ([Bit
 $before = Get-Snapshot
 Save-Screen '0-vorher'
 
-$code = Invoke-Reskin '-Action', 'Install', '-Mode', 'Dark'
+$code = Invoke-Reskin '-Action', 'Install', '-Mode', 'Dark', '-Skip', 'Glass'
 Assert ($code -eq 0) "Installation dunkel meldet Erfolg (Code $code)"
 $state = [IO.File]::ReadAllText("$root\backup\state.json")
 Assert ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize').AppsUseLightTheme -eq 0) 'Dunkler Modus ist an'
@@ -113,7 +113,7 @@ if ($Screenshots) {
     Save-Screen '2-dunkel-explorer'
 }
 
-$code = Invoke-Reskin '-Action', 'Install', '-Mode', 'Light', '-Skip', 'LockScreen,Fonts'
+$code = Invoke-Reskin '-Action', 'Install', '-Mode', 'Light', '-Skip', 'LockScreen,Fonts,Glass'
 Assert ($code -eq 0) "Wechsel zu hell meldet Erfolg (Code $code)"
 Assert ((Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize').AppsUseLightTheme -eq 1) 'Heller Modus ist an'
 Assert-TitleBar 0xf3, 0xf5, 0xf6 'hell'
