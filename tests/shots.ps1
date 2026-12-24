@@ -19,10 +19,16 @@ $c="$env:LOCALAPPDATA\Microsoft\Windows\Explorer"
 function DBs($n){ "DB $n " + ((Get-ChildItem $c -Filter iconcache_*.db | ? Length -gt 100 | % { "$($_.Name -replace 'iconcache_','')=$($_.Length)/$($_.CreationTime.ToString('mm:ss'))/$($_.LastWriteTime.ToString('mm:ss'))" }) -join ' ') }
 function Look($n){ $w.Navigate2($d); Start-Sleep 3; $w.Document.CurrentViewMode=1; $w.Document.IconSize=48; $w.Refresh(); Start-Sleep 14; Shot "$mode-$n"; DBs $n }
 "EXPLORERSTART $((Get-Process explorer).StartTime.ToString('mm:ss')) NOW $(Get-Date -f mm:ss)"
-$first=1; Look 'a'
-[S.H]::SHChangeNotify(0x08000000,0x1000,[IntPtr]::Zero,[IntPtr]::Zero); Start-Sleep 3; Look 'b'
-& ie4uinit.exe -show; Start-Sleep 3; Look 'c'
-$k='HKCU:\Control Panel\Desktop\WindowMetrics'; $r=[IntPtr]::Zero
-foreach($v in '48','32'){ Set-ItemProperty $k 'Shell Icon Size' $v; $null=[S.H]::SendMessageTimeout([IntPtr]0xffff,0x1a,[IntPtr]0x2a,'WindowMetrics',2,3000,[ref]$r); Start-Sleep 2 }; Look 'd'
-$null=[S.H]::FileIconInit($true); Start-Sleep 2; Look 'e'
+
+Add-Type -Namespace S -Name G -MemberDefinition '[DllImport("shell32.dll",CharSet=CharSet.Unicode)] public static extern int Shell_GetCachedImageIndexW(string f,int i,uint u); [DllImport("shell32.dll",CharSet=CharSet.Unicode)] public static extern void SHUpdateImageW(string f,int i,uint u,int n);'
+function OpenW { [K.B]::keybd_event(0x5B,0,0,[IntPtr]::Zero); [K.B]::keybd_event(0x45,0,0,[IntPtr]::Zero); [K.B]::keybd_event(0x45,0,2,[IntPtr]::Zero); [K.B]::keybd_event(0x5B,0,2,[IntPtr]::Zero); Start-Sleep 9; $script:w=@((New-Object -ComObject Shell.Application).Windows())[0] }
+function Fresh { Stop-Process -Name explorer -Force; 1..10 | % { Remove-Item "$c\iconcache_*.db" -Force -EA 0; Start-Sleep -Milliseconds 150 }; Start-Sleep 22; OpenW }
+[S.H]::SHChangeNotify(0x8000,3,[IntPtr]::Zero,[IntPtr](-1)); Start-Sleep 3; Look 'f'
+$ir="$env:windir\System32\imageres.dll"; $s32="$env:windir\System32\shell32.dll"
+foreach($x in @($ir,-3),@($ir,-2),@($s32,3),@($s32,0),@($s32,-4)){ $n=[S.G]::Shell_GetCachedImageIndexW($x[0],$x[1],0); "LOG idx $($x -join ' ') = $n"; [S.H]::SHChangeNotify(0x8000,3,[IntPtr]::Zero,[IntPtr]$n) }; 0..4 | % { [S.H]::SHChangeNotify(0x8000,3,[IntPtr]::Zero,[IntPtr]$_) }; Start-Sleep 3; Look 'g'
+$root="$env:LOCALAPPDATA\NexusReskin\assets\icons"
+$k='HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons'; $null=New-Item $k -Force; Set-ItemProperty $k '3' "$root\folder.ico,0"; Set-ItemProperty $k '0' "$root\zip.ico,0"
+Fresh; Look 'h'; Remove-Item $k
+$k='HKLM:\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Icons'; $null=New-Item $k -Force; Set-ItemProperty $k '3' "$root\folder.ico,0"; Set-ItemProperty $k '0' "$root\zip.ico,0"
+Fresh; Look 'i'
 exit 0
