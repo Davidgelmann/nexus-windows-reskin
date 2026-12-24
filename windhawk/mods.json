@@ -41,6 +41,42 @@
       "defaults": {},
       "dll": "08465FDBA44F98D4DDAAA6FC02CCBB61A4D6AC29540DF051CFBB86B4081DD51A",
       "source": "0EF2201C39EC4E396503509B218768ABF25D98F09CAFA013D32E865A934BDB1F"
+    },
+    {
+      "id": "icon-resource-redirect",
+      "version": "1.3",
+      "include": "explorer.exe|StartMenuExperienceHost.exe|SearchHost.exe",
+      "settings": "5-symbole.yaml",
+      "defaults": {"iconTheme": "", "disableThumbnails": 0, "allResourceRedirect": 0, "themePaths[0]": "", "themeFolder": ""},
+      "dll": "16C7AAA14837F0248CD86CB31B7313A7F7618737E7DB3F464FE77DC450BA58E9",
+      "source": "A4311649382BC49D7435B673C10ACB1C44C685E37E2048BD7C68C0F844C05BD5"
+    },
+    {
+      "id": "taskbar-dock-animation",
+      "version": "1.9.3",
+      "include": "explorer.exe",
+      "settings": "6-dockanimation.yaml",
+      "defaults": {},
+      "dll": "F98085AECA850771F54CA3B6734CBBBA06AE224C8E2733C08DF65A241A110C7B",
+      "source": "7C8235F986FE95045919BC706909C4B340734BE49199AAF9FBCA2E687CE5DEEE"
+    },
+    {
+      "id": "smooth-scroll-win32",
+      "version": "1.0.6",
+      "include": "explorer.exe",
+      "settings": "7-scrollen.yaml",
+      "defaults": {},
+      "dll": "ADFA05B1F5211B86ED7F0EFFAF86566EB016C31C7404B5C3A571ABDAA088DD2F",
+      "source": "4475DA74679013875DF0E18D1EB599AD4F76892248E4F7987255AEDAD20FCBF9"
+    },
+    {
+      "id": "file-explorer-content-animation",
+      "version": "1.0.4",
+      "include": "explorer.exe",
+      "settings": "8-explorer.yaml",
+      "defaults": {},
+      "dll": "17F05D5D43FF5CEB3F76B3A2FB934961A468FA36E7282583C08D11BFC3DFD0B2",
+      "source": "A2B85F87F8DDEF6309C22603CF101A8F8C60041D7489230D7F5DB6F5FC85E7D9"
     }
   ]
 }

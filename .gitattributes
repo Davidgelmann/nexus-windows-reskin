@@ -7,3 +7,5 @@
 *.ani binary
 *.ico binary
 *.otf binary
+
+*.dll binary

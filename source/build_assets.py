@@ -3,13 +3,16 @@
 
 Farben und Logo stammen aus nexus-os. Die Originale in source/nexus-os werden nur
 gelesen. Aufruf: python3 source/build_assets.py
-Benötigt: pip install cairosvg pillow
+Benötigt: pip install cairosvg pillow, dazu llvm-rc und lld-link aus LLVM
 """
 import io
+import json
 import math
 import re
 import shutil
 import struct
+import subprocess
+import tempfile
 from pathlib import Path
 
 import cairosvg
@@ -52,13 +55,13 @@ def dib(image):
     return header + pixels + bytes(mask)
 
 
-def container(images, hotspot=None):
+def container(images, hotspot=None, packed=False):
     """Baut eine .ico-Datei oder, mit hotspot in Bruchteilen der Größe, eine .cur-Datei."""
     kind = 1 if hotspot is None else 2
     head, blobs, offset = struct.pack("<HHH", 0, kind, len(images)), b"", 6 + 16 * len(images)
     for image in images:
         n = image.width
-        if n == 256 and hotspot is None:
+        if packed or n == 256 and hotspot is None:
             buffer = io.BytesIO()
             image.save(buffer, "PNG")
             blob = buffer.getvalue()
@@ -122,6 +125,84 @@ ICONS = {
     + f'<rect x="34" y="70" width="188" height="28" rx="14" fill="{LIGHT}" stroke="{EDGE}" stroke-width="6"/>',
 }
 ICON_SIZES = (16, 20, 24, 32, 40, 48, 64, 96, 256)
+
+# --- App-Icons, 256er Raster --------------------------------------------------
+
+# Die Kachel stammt aus nexus-logo.svg, Blau und Petrol aus dem Hintergrundbild.
+TILES = {"dark": (HOVER, INK), "navy": ("#2b3f80", "#121b38"), "teal": ("#14716c", "#0a3239")}
+APP_SIZES = (16, 20, 24, 32, 40, 48, 64, 256)
+
+
+def glyph(name, accent):
+    """Ein Zeichen aus source/glyphs: Linien von Lucide oder Marken von Simple Icons."""
+    text = (HERE / f"glyphs/{name}.svg").read_text()
+    parts = re.findall(r"<(?:path|rect|circle|line|polyline|polygon|ellipse)\b[^>]*?/>", text, re.S)
+    if "lucide" not in text:
+        return f'<g transform="translate(128 128) scale(5.6) translate(-12 -12)" fill="{LIGHT}">{"".join(parts)}</g>'
+    parts = [part.replace("/>", f' stroke="{TEAL if i in accent else LIGHT}"/>') for i, part in enumerate(parts)]
+    return (f'<g transform="translate(128 128) scale(6.4) translate(-12 -12)" fill="none" stroke-width="2.4"'
+            f' stroke-linecap="round" stroke-linejoin="round">{"".join(parts)}</g>')
+
+
+def app_icon(app):
+    top, bottom = TILES[app["tile"]]
+    if app["glyph"] == "files":
+        drawing = f'<g transform="translate(128 128) scale(0.62) translate(-128 -134)">{FOLDER}</g>'
+    else:
+        drawing = glyph(app["glyph"], app["accent"])
+    return f"""{DEFS}<defs><linearGradient id="app" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient></defs>
+<rect x="8" y="8" width="240" height="240" rx="60" fill="url(#app)"/>
+<rect x="10" y="10" width="236" height="236" rx="58" fill="none" stroke="{EDGE}" stroke-opacity="0.45" stroke-width="4"/>{drawing}"""
+
+
+def png(image):
+    buffer = io.BytesIO()
+    image.save(buffer, "PNG", optimize=True)
+    return buffer.getvalue()
+
+
+def build_apps():
+    folder = ASSETS / "apps"
+    folder.mkdir(exist_ok=True)
+    for app in json.loads((KIT / "windhawk/apps.json").read_text()):
+        source = svg(app_icon(app), 256)
+        images = [render(source, n) for n in APP_SIZES]
+        (folder / f"{app['icon']}.ico").write_bytes(container(images, packed=True))
+        (folder / f"{app['icon']}.png").write_bytes(png(render(source, 128)))
+
+
+# --- Ordner und Laufwerke -----------------------------------------------------
+
+# Nummern der Symbole in imageres.dll und das Zeichen, das der Ordner trägt.
+FOLDERS = {3: None, 4: None, 5: None, 10: "download", 108: "music", 112: "file-text", 113: "image", 123: "users",
+           183: "monitor", 184: "download", 186: None, 189: "clapperboard", 1023: None}
+DRIVES = (30, 32, 33, 36)
+
+
+def folder_icon(name):
+    if name is None:
+        return DEFS + FOLDER
+    text = (HERE / f"glyphs/{name}.svg").read_text()
+    parts = "".join(re.findall(r"<(?:path|rect|circle|line|polyline)\b[^>]*?/>", text, re.S))
+    return (DEFS + FOLDER + f'<g transform="translate(128 156) scale(4) translate(-12 -12)" fill="none" stroke="{INK}"'
+            f' stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">{parts}</g>')
+
+
+def build_folders():
+    """Baut nexus-symbole.dll: eine Datei ohne Programmcode, nur mit Icons unter den Nummern von Windows."""
+    drive = app_icon({"tile": "dark", "glyph": "hard-drive", "accent": [2, 3]})
+    bodies = {number: folder_icon(name) for number, name in FOLDERS.items()} | dict.fromkeys(DRIVES, drive)
+    with tempfile.TemporaryDirectory() as work:
+        lines = []
+        for number, body in bodies.items():
+            images = [render(svg(body, 256), n) for n in APP_SIZES]
+            (Path(work) / f"{number}.ico").write_bytes(container(images, packed=True))
+            lines.append(f'{number} ICON "{number}.ico"')
+        (Path(work) / "icons.rc").write_text("\n".join(lines))
+        subprocess.run(["llvm-rc", "/fo", "icons.res", "icons.rc"], cwd=work, check=True)
+        subprocess.run(["lld-link", "/dll", "/noentry", "/machine:x64", "/Brepro", "/out:icons.dll", "icons.res"], cwd=work, check=True)
+        shutil.copyfile(Path(work) / "icons.dll", ASSETS / "icons/nexus-symbole.dll")
+
 
 # --- Mauszeiger, 32er Raster --------------------------------------------------
 
@@ -214,6 +295,8 @@ def main():
         (ASSETS / f"icons/{name}.ico").write_bytes(container([render(source, n) for n in ICON_SIZES]))
     logo = (ORIGINALS / "logos/nexus-logo.svg").read_text()
     (ASSETS / "icons/nexus.ico").write_bytes(container([render(logo, n) for n in ICON_SIZES]))
+    build_apps()
+    build_folders()
     render(logo, 96).save(ASSETS / "start/nexus-start.png")
 
     for name, (body, spot) in CURSORS.items():
