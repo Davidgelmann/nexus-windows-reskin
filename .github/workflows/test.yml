@@ -1,24 +1,17 @@
-name: Probe
+name: Shots
 on: {push: {branches: [test/screens]}}
 jobs:
-  windows:
-    name: ${{ matrix.name }}
+  t:
     runs-on: windows-2025
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Einstellungen
-            run: tests\test-roundtrip.ps1 -Screenshots "$env:RUNNER_TEMP\screens"
-          - name: Glas-Look
-            run: tests\test-windhawk.ps1
-          - name: Glas-Look mit eigenem Windhawk
-            run: tests\test-windhawk.ps1 -Existing
+    timeout-minutes: 12
+    strategy: {fail-fast: false, matrix: {a: ['', '-Existing']}}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Test
-        shell: powershell
-        run: ${{ matrix.run }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - {shell: powershell, run: 'tests\test-windhawk.ps1 ${{ matrix.a }}'}
+  x:
+    runs-on: windows-2025
+    timeout-minutes: 12
+    strategy: {fail-fast: false, matrix: {mode: [Dark, Light]}}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - {shell: powershell, run: 'tests\shots.ps1 ${{ matrix.mode }}'}
