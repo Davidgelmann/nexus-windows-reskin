@@ -204,7 +204,8 @@ function Set-ShellIcons {
     # Dafür gibt es in Windows eine eigene Einstellung. Sie gilt für alle Benutzer, deshalb liegen die Dateien in ProgramData.
     if (-not $script:State.PSObject.Properties['shellIcons']) {
         $old = @(foreach ($name in $ShellIcons.Keys) {
-            $value = if (Test-Path $IconKey) { (Get-Item $IconKey).GetValue($name, $null, 'DoNotExpandEnvironmentNames') }
+            $value = $null
+            if (Test-Path $IconKey) { $value = (Get-Item $IconKey).GetValue($name, $null, 'DoNotExpandEnvironmentNames') }
             [pscustomobject]@{ name = $name; value = $value }
         })
         $script:State | Add-Member shellIcons $old
