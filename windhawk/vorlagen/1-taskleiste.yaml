@@ -13,6 +13,8 @@ controlStyles:
   - target: StackPanel#SystemTrayFrameGrid, Grid#SystemTrayFrameGrid
     styles:
       - CornerRadius=16
+      - BorderBrush:=$NexusRim
+      - BorderThickness=1
       - Margin=-4,-11,-4,-9
   - target: Grid#IconPanel@RunningIndicatorStates > Rectangle#RunningIndicator, Taskbar.TaskListLabeledButtonPanel@RunningIndicatorStates > Rectangle#RunningIndicator
     styles:

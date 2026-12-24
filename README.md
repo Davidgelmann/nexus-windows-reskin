@@ -6,12 +6,16 @@ Hintergrundbilder stammen von dort. Kein Original wurde verändert.
 
 ![Der dunkle Modus im Test auf Windows Server 2025](screenshot.png)
 
+![Der helle Modus im selben Test](screenshot-hell.png)
+
 ![Mauszeiger und Icons auf dunklem und hellem Grund](vorschau.png)
 
 ## Installieren
 
 1. Das Paket herunterladen und ganz entpacken, zum Beispiel nach `Downloads`.
-2. `Installieren.cmd` doppelklicken und **D** (dunkel) oder **H** (hell) wählen.
+2. `Installieren.cmd` doppelklicken, **D** (dunkel) oder **H** (hell) wählen und
+   beim Glas-Look **J** (ja) oder **N** (nein). Bei Ja fragt Windows einmal nach
+   Administratorrechten.
    Warnt Windows vor einer Datei aus dem Internet: **Weitere Informationen**,
    dann **Trotzdem ausführen**.
 3. Einmal abmelden und wieder anmelden. Erst dann stimmen Schrift, Icons und
@@ -26,29 +30,30 @@ powershell -ExecutionPolicy Bypass -File scripts\nexus-reskin.ps1 -Mode Dark -Sk
 ```
 
 Möglich sind `Colors`, `Wallpaper`, `LockScreen`, `Cursors`, `Icons`, `Fonts`,
-`Taskbar` und `Terminal`.
+`Taskbar`, `Terminal` und `Glass`.
 
 ## Rückgängig machen
 
-1. Falls die Glas-Erweiterung benutzt wird: zuerst in Windhawk die Mods abschalten.
-2. `Rueckgaengig.cmd` doppelklicken. Die Datei liegt auch in
+1. `Rueckgaengig.cmd` doppelklicken. Die Datei liegt auch in
    `%LOCALAPPDATA%\NexusReskin`, falls der Download schon gelöscht ist.
-3. Einmal abmelden und wieder anmelden.
+   Mit Glas-Look fragt Windows nach Administratorrechten.
+2. Einmal abmelden und wieder anmelden.
 
 Das Skript stellt den Stand **vor der ersten Installation** wieder her. Was du
 danach an denselben Einstellungen geändert hast, geht dabei verloren. Fehlt das
-frühere Hintergrundbild, legt es eine Kopie davon in den Ordner Bilder.
+frühere Hintergrundbild, legt es eine Kopie davon in den Ordner Bilder. Windhawk wird mit entfernt, außer du
+hattest es schon vorher oder nutzt darin eigene Mods.
 
 ## Was sich ändert
 
 | Bereich | Mit `Installieren.cmd` | Grenze von Windows |
 | --- | --- | --- |
 | Hintergrund, Sperrbildschirm | Bilder von NEXUS OS, beim Sperrbildschirm mit Schriftzug | Uhr und Aufbau des Sperrbildschirms sind fest |
-| Startmenü, Taskleiste | Modus, Akzent, zentriert | Glas, Rundung und Dock nur mit Windhawk |
+| Startmenü, Taskleiste | Mit Glas-Look: schwebendes Dock, Nexus-Logo als Startsymbol, Glas und runde Ecken. Ohne: Modus, Akzent, zentriert | Die Anordnung im Startmenü bleibt die von Windows |
 | Titelzeilen | Hintergrundfarbe von NEXUS OS | Form der Knöpfe ist fest. Programme mit eigener Titelzeile, etwa Browser, bleiben, wie sie sind |
 | Explorer | Modus, Akzent, Schrift in Listen | Aufbau und Symbole der Befehlsleiste sind fest |
 | Dialoge | Schrift und Farben der klassischen Dialoge | Moderne Dialoge behalten Segoe UI |
-| Benachrichtigungen | Modus und Akzent | Glas nur mit Windhawk |
+| Benachrichtigungen | Modus und Akzent, mit Glas-Look auch Glas und runde Ecken | Aufbau ist fest |
 | Icons | Dieser PC, Benutzer, Netzwerk, Papierkorb | Ordner, Laufwerke und Programme behalten ihre Icons, siehe unten |
 | Mauszeiger | Alle 17 Rollen, scharf bis 400 % | |
 | Windows Terminal | Farbschemata „NEXUS Dark“ und „NEXUS Light“ zur Auswahl | |
@@ -63,52 +68,59 @@ Einzelne Ordner bekommen das Nexus-Icon so: Rechtsklick > **Eigenschaften** >
 `%LOCALAPPDATA%\NexusReskin\assets\icons\folder.ico` wählen. Vor dem Entfernen des
 Reskins dort **Wiederherstellen** wählen.
 
-## Glas-Erweiterung mit Windhawk (freiwillig)
+## Glas-Look mit Windhawk
 
 Windows selbst kann Taskleiste, Startmenü und Benachrichtigungen nicht frei
 gestalten. [Windhawk](https://windhawk.net) kann es. Das ist ein quelloffenes
-Programm eines anderen Anbieters, das Code in laufende Programme lädt.
+Programm eines anderen Anbieters, das kleine Erweiterungen, sogenannte Mods, in
+laufende Programme lädt. Der Installer richtet es fertig ein:
 
-- Nach einem Windows-Update kann ein Mod ausfallen oder den Explorer stören. Dann
-  den Mod in Windhawk abschalten.
-- Anti-Cheat-Systeme können sich daran stören. Viele Spiele nimmt Windhawk von
-  selbst aus. Weitere kommen unter **Settings > Advanced settings > More advanced
-  settings** in die **Process exclusion list**.
+| Download | Version | Quelle |
+| --- | --- | --- |
+| Windhawk | 1.7.3 | github.com/ramensoftware/windhawk |
+| Windows 11 Taskbar Styler | 1.11.2 | mods.windhawk.net |
+| Windows 11 Start Menu Styler | 1.8 | mods.windhawk.net |
+| Windows 11 Notification Center Styler | 1.8 | mods.windhawk.net |
+| Taskbar height and icon size | 1.3.11 | mods.windhawk.net |
 
-So geht es:
+- **Geprüfte Downloads:** Für jede Datei steht die Prüfsumme (SHA-256) in
+  `windhawk/mods.json`. Weicht eine ab, bricht die Einrichtung ab.
+- **Administratorrechte:** Windhawk läuft als Dienst. Windows fragt deshalb beim
+  Installieren, beim Wechseln des Modus und beim Entfernen nach.
+- **Spiele:** Ein neu installiertes Windhawk darf nur in sechs Programme der
+  Windows-Oberfläche, etwa Explorer und Startmenü. Eine Garantie für jedes
+  Anti-Cheat-System ist das nicht, weil manche schon den Dienst bemerken können.
+- **Weitere Mods:** Brauchen sie andere Programme, gib diese in Windhawk unter
+  **Settings > Advanced settings > More advanced settings** frei.
+- **Windhawk schon vorhanden:** Deine Einstellungen und Mods bleiben. Nutzt du
+  einen der vier Mods bereits, bekommt er die Nexus-Werte. Beim Entfernen kommen
+  deine zurück.
 
-1. Zuerst `Installieren.cmd` ausführen. Es legt drei fertige Dateien in
-   `%LOCALAPPDATA%\NexusReskin\windhawk` ab.
-2. Windhawk von [windhawk.net](https://windhawk.net) installieren.
-3. In Windhawk diese Mods suchen und installieren. Bei jedem den Reiter
-   **Settings** öffnen, **Textual mode** wählen, den ganzen Text durch den Inhalt
-   der Datei ersetzen und speichern:
-
-   | Mod | Datei |
-   | --- | --- |
-   | Windows 11 Taskbar Styler | `1-taskleiste.yaml` |
-   | Windows 11 Start Menu Styler | `2-startmenue.yaml` |
-   | Windows 11 Notification Center Styler | `3-benachrichtigungen.yaml` |
-
-4. Für den Abstand des Docks zum Rand zusätzlich den Mod **Taskbar height and icon
-   size** installieren und die Höhe der Taskleiste auf 52 stellen.
-5. Nach einem Wechsel zwischen hell und dunkel die Texte neu einfügen.
+Nach einem Windows-Update kann ein Mod ausfallen oder den Explorer stören. Dann den
+Mod in Windhawk abschalten oder `Rueckgaengig.cmd` starten. Reagiert die Taskleiste
+nicht, öffnet `Strg`+`Umschalt`+`Esc` den Task-Manager. Dort startet **Neuen Task
+ausführen** die Datei `%LOCALAPPDATA%\NexusReskin\Rueckgaengig.cmd`.
 
 ## Sicherheit
 
-- Alles gilt nur für den angemeldeten Benutzer: `HKEY_CURRENT_USER` und
-  `%LOCALAPPDATA%`. Es braucht keine Administratorrechte.
-- Systemdateien, Windows Update und die Anmeldung bleiben unberührt.
-- Es wird nichts heruntergeladen.
+- Ohne Glas-Look gilt alles nur für den angemeldeten Benutzer:
+  `HKEY_CURRENT_USER` und `%LOCALAPPDATA%`. Es braucht dann weder
+  Administratorrechte noch Downloads.
+- Der Glas-Look installiert zusätzlich Windhawk für den ganzen PC, siehe oben.
+- Systemdateien, Windows Update und die Anmeldung bleiben unberührt. Windhawk
+  ändert Programme nur im Arbeitsspeicher.
 - Jeder Wert wird vor der ersten Änderung in
-  `%LOCALAPPDATA%\NexusReskin\backup\state.json` gesichert.
+  `%LOCALAPPDATA%\NexusReskin\backup` gesichert.
 - `ExecutionPolicy Bypass` in den `.cmd`-Dateien gilt nur für den einen Aufruf.
 
 ## Bekannte Einschränkungen
 
 - Getestet ist Installieren, Wechseln und Entfernen auf Windows Server 2025, das
-  auf Windows 11 24H2 aufbaut. Die Glas-Erweiterung ist nur gegen den Quelltext
-  der Mods geprüft und noch auf keinem Windows 11 gelaufen.
+  auf Windows 11 24H2 aufbaut, auch mit Glas-Look. Auf Windows 11 selbst ist noch
+  nichts gelaufen. Neuere Versionen haben ein anderes Startmenü, dort kann das Glas
+  abweichen.
+- Der Glas-Look braucht Windows 11 22H2 oder neuer und einen Intel- oder
+  AMD-Prozessor.
 - War vorher eine Diashow oder Windows-Blickpunkt aktiv, kann es nach dem Entfernen
   nötig sein, sie in den Einstellungen neu auszuwählen.
 - Wählst du in den Einstellungen ein anderes Design oder eine Akzentfarbe,
@@ -125,6 +137,6 @@ neu. Es braucht `cairosvg` und `pillow`.
 
 | Dateien | Urheber | Lizenz |
 | --- | --- | --- |
-| `screenshot.png`, `assets/wallpapers`, `assets/icons`, `assets/cursors`, `assets/start`, `source/icons`, `source/nexus-os`, `vorschau.png` | NEXUS OS contributors | CC-BY-SA-4.0 |
+| `screenshot.png`, `screenshot-hell.png`, `assets/wallpapers`, `assets/icons`, `assets/cursors`, `assets/start`, `source/icons`, `source/nexus-os`, `vorschau.png` | NEXUS OS contributors | CC-BY-SA-4.0 |
 | Skripte und Vorlagen | NEXUS OS contributors | GPL-3.0-or-later |
 | `assets/fonts/Inter-*.otf` | The Inter Project Authors | OFL-1.1, siehe `assets/fonts/LICENSE.txt` |

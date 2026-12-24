@@ -101,6 +101,7 @@ function Set-Limits {
 
 function Install-Windhawk([string]$Temp) {
     if (Get-WindhawkFolder) { Write-Log 'Windhawk ist schon da und behält seine Einstellungen'; return }
+    if (Get-Process windhawk -ErrorAction SilentlyContinue) { throw 'Eine portable Version von Windhawk läuft. Beende sie zuerst, zwei Versionen stören sich.' }
     $setup = Join-Path $Temp 'windhawk_setup.exe'
     Get-Verified $Catalog.windhawk.url $Catalog.windhawk.sha256 $setup
     $script:State.installedWindhawk = $true
@@ -115,6 +116,7 @@ function Install-Windhawk([string]$Temp) {
         Set-Limits
         Restart-Service Windhawk -Force
     }
+    Remove-Item -LiteralPath "$env:PUBLIC\Desktop\Windhawk.lnk" -Force -ErrorAction SilentlyContinue
     Write-Log "Windhawk $($Catalog.windhawk.version) ist installiert"
 }
 
