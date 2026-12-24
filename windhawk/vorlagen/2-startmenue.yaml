@@ -32,6 +32,10 @@ controlStyles:
       - BorderBrush:=$NexusRim
       - BorderThickness=1
       - CornerRadius=16
+  - target: Grid#DroppedFlickerWorkaroundWrapper > Border#BackgroundBorder
+    styles:
+      - CornerRadius=12
+      - BackgroundTransition:=<BrushTransition Duration="0:0:0.2" />
   - target: MenuFlyoutPresenter > Border
     styles:
       - Background:=$NexusGlass
