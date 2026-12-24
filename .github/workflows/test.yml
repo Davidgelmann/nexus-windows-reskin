@@ -1,23 +1,21 @@
-name: Shot
+name: Probe
 on: {push: {branches: [test/screens]}}
 jobs:
   x:
     runs-on: windows-2025
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - shell: powershell
         run: |
-          Add-Type -AssemblyName System.Drawing, System.Windows.Forms
-          Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction SilentlyContinue
-          powershell -NoProfile -File scripts\nexus-reskin.ps1 -Mode Dark
-          Stop-Process -Name explorer -Force; Start-Sleep 3
-          if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer }
-          Start-Sleep 8
-          (New-Object -ComObject Shell.Application).MinimizeAll(); Start-Sleep 3
-          Start-Process explorer 'shell:MyComputerFolder'; Start-Sleep 8
-          $a=[Windows.Forms.SystemInformation]::VirtualScreen; $p=New-Object Drawing.Bitmap $a.Width,$a.Height
-          [Drawing.Graphics]::FromImage($p).CopyFromScreen($a.Location,[Drawing.Point]::Empty,$a.Size)
-          $m=New-Object IO.MemoryStream; $p.Save($m,[Drawing.Imaging.ImageFormat]::Png)
-          Write-Host "IMG dark $([Convert]::ToBase64String($m.ToArray()))"
+          $ProgressPreference='SilentlyContinue'
+          $m=@{'windows-11-taskbar-styler'='1.11.2';'windows-11-start-menu-styler'='1.8';'windows-11-notification-center-styler'='1.8';'taskbar-icon-size'='1.3.11'}
+          foreach($k in $m.Keys){ $b="https://mods.windhawk.net/mods/$k"
+            try { (Invoke-RestMethod "$b/versions.json") | Select-Object -Last 3 | ConvertTo-Json -Compress } catch { "$k versions $_" }
+            foreach($u in "$b/$($m[$k])_64.dll","$b/$($m[$k]).wh.cpp"){ try { Invoke-WebRequest $u -OutFile t.bin -UseBasicParsing; "HASH $u $((Get-FileHash t.bin).Hash) $((Get-Item t.bin).Length)" } catch { "$u $_" } } }
+          Invoke-WebRequest https://github.com/ramensoftware/windhawk/releases/download/v1.7.3/windhawk_setup.exe -OutFile s.exe -UseBasicParsing
+          "HASH setup $((Get-FileHash s.exe).Hash)"; Get-AuthenticodeSignature s.exe | Format-List Status,SignerCertificate
+          $p=Start-Process .\s.exe '/S /STANDARD' -PassThru -Wait; "exit $($p.ExitCode)"
+          Start-Sleep 5; Get-Process windhawk*,VSCodium* -ea 0 | ft Name,Path; Get-Service *windhawk* | ft
+          reg query HKLM\SOFTWARE\Windhawk /s; Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ea 0 | ? {$_.PSObject.Properties['DisplayName'] -and $_.DisplayName -like 'Windhawk*'} | fl
+          gci C:\ProgramData\Windhawk -Recurse | % FullName | select -First 40; gci 'C:\Program Files\Windhawk' | % Name; gci 'C:\Program Files\Windhawk\Compiler' -Recurse -Include 'libc++.dll','libunwind.dll','windhawk-mod-shim.dll' | % FullName
           exit 0
