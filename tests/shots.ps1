@@ -13,9 +13,16 @@ Start-Sleep 3; $sh=New-Object -ComObject Shell.Application; $sh.MinimizeAll(); S
 [K.B]::keybd_event(0x5B,0,0,[IntPtr]::Zero); [K.B]::keybd_event(0x45,0,0,[IntPtr]::Zero); [K.B]::keybd_event(0x45,0,2,[IntPtr]::Zero); [K.B]::keybd_event(0x5B,0,2,[IntPtr]::Zero)
 Start-Sleep 9; Shot "$mode-home"
 $w=@($sh.Windows())[0]
-$w.Navigate2($env:USERPROFILE); Start-Sleep 5; Shot "$mode-user"
-$w.Document.CurrentViewMode=1; $w.Document.IconSize=96; Start-Sleep 4; Shot "$mode-usergross"
-$w.Navigate2($d); Start-Sleep 5; $w.Document.CurrentViewMode=4; Start-Sleep 3; Shot "$mode-dateien"
-$w.Document.CurrentViewMode=1; $w.Document.IconSize=48; Start-Sleep 4; Shot "$mode-dateien48"
-$w.Navigate2('shell:MyComputerFolder'); Start-Sleep 5; Shot "$mode-pc"
+
+Add-Type -Namespace S -Name H -MemberDefinition '[DllImport("shell32.dll")] public static extern void SHChangeNotify(int id, uint f, IntPtr a, IntPtr b); [DllImport("shell32.dll",EntryPoint="#660")] public static extern bool FileIconInit(bool b); [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr h,uint m,IntPtr w,string l,uint f,uint t,out IntPtr r);'
+$c="$env:LOCALAPPDATA\Microsoft\Windows\Explorer"
+function DBs($n){ "DB $n " + ((Get-ChildItem $c -Filter iconcache_*.db | ? Length -gt 100 | % { "$($_.Name -replace 'iconcache_','')=$($_.Length)/$($_.CreationTime.ToString('mm:ss'))/$($_.LastWriteTime.ToString('mm:ss'))" }) -join ' ') }
+function Look($n){ $w.Navigate2($d); Start-Sleep 3; $w.Document.CurrentViewMode=1; $w.Document.IconSize=48; $w.Refresh(); Start-Sleep 14; Shot "$mode-$n"; DBs $n }
+"EXPLORERSTART $((Get-Process explorer).StartTime.ToString('mm:ss')) NOW $(Get-Date -f mm:ss)"
+$first=1; Look 'a'
+[S.H]::SHChangeNotify(0x08000000,0x1000,[IntPtr]::Zero,[IntPtr]::Zero); Start-Sleep 3; Look 'b'
+& ie4uinit.exe -show; Start-Sleep 3; Look 'c'
+$k='HKCU:\Control Panel\Desktop\WindowMetrics'; $r=[IntPtr]::Zero
+foreach($v in '48','32'){ Set-ItemProperty $k 'Shell Icon Size' $v; $null=[S.H]::SendMessageTimeout([IntPtr]0xffff,0x1a,[IntPtr]0x2a,'WindowMetrics',2,3000,[ref]$r); Start-Sleep 2 }; Look 'd'
+$null=[S.H]::FileIconInit($true); Start-Sleep 2; Look 'e'
 exit 0
