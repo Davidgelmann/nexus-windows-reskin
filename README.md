@@ -56,7 +56,7 @@ hattest es schon vorher oder nutzt darin eigene Mods.
 | Explorer | Modus, Akzent, Schrift in Listen | Aufbau und Symbole der Befehlsleiste sind fest |
 | Dialoge | Schrift und Farben der klassischen Dialoge | Moderne Dialoge behalten Segoe UI |
 | Benachrichtigungen | Modus und Akzent, mit Glas-Look auch Glas und runde Ecken | Aufbau ist fest |
-| Icons | Dieser PC, Benutzer, Netzwerk, Papierkorb. Mit Glas-Look auch Ordner, Laufwerke und 67 Apps | Titelzeilen, Infobereich und nicht aufgeführte Apps behalten ihre Icons |
+| Icons | Dieser PC, Benutzer, Netzwerk, Papierkorb. Mit Glas-Look auch Ordner, Laufwerke und 69 Apps | Titelzeilen, Infobereich und nicht aufgeführte Apps behalten ihre Icons |
 | Animationen | Weiche Einblendungen, schneller öffnende Untermenüs. Mit Glas-Look: Icons im Dock wachsen unter der Maus, Ordner im Explorer gleiten herein, Listen scrollen weich | Fensteranimationen beim Öffnen und Minimieren sind die von Windows |
 | Mauszeiger | Alle 17 Rollen, scharf bis 400 % | |
 | Windows Terminal | Farbschemata „NEXUS Dark“ und „NEXUS Light“ zur Auswahl | |

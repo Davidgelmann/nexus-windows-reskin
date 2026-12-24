@@ -89,16 +89,22 @@ function Assert-TitleBar([byte[]]$Rgb, [string]$When) {
 Assert-TitleBar 0x0f, 0x14, 0x16 'dunkel'
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Assert ((New-Object Drawing.Font 'Inter', 9).Name -eq 'Inter') 'Schrift Inter ist verfügbar'
-Assert (-not (Select-String -Path "$root\windhawk\*.yaml" -Pattern '%[A-Z_]+%' -Quiet)) 'Windhawk-Dateien haben keine offenen Platzhalter'
+Assert (-not (Select-String -Path "$root\windhawk\*.yaml" -Pattern '%[A-Z_]+%' -CaseSensitive -Quiet)) 'Windhawk-Dateien haben keine offenen Platzhalter'
 
 Add-Type -Namespace Test -Name Cursor -MemberDefinition @'
 [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
 public static extern IntPtr LoadImage(IntPtr instance, string file, uint type, int width, int height, uint flags);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+public static extern uint PrivateExtractIconsW(string file, int index, int width, int height, IntPtr[] icons, uint[] ids, uint count, uint flags);
 '@
 foreach ($file in Get-ChildItem "$root\assets\cursors") {
     Assert ([Test.Cursor]::LoadImage([IntPtr]::Zero, $file.FullName, 2, 0, 0, 0x10) -ne [IntPtr]::Zero) "Windows lädt $($file.Name)"
 }
-foreach ($file in Get-ChildItem "$root\assets\icons") {
+foreach ($number in 3, 32, 184) {
+    $found = [Test.Cursor]::PrivateExtractIconsW("$root\assets\icons\nexus-symbole.dll", -$number, 48, 48, (New-Object IntPtr[] 1), (New-Object 'uint32[]' 1), 1, 0)
+    Assert ($found -eq 1) "nexus-symbole.dll enthält Symbol $number"
+}
+foreach ($file in Get-ChildItem "$root\assets\icons\*.ico", "$root\assets\apps\*.ico") {
     foreach ($size in 16, 48, 256) {
         Assert ([Test.Cursor]::LoadImage([IntPtr]::Zero, $file.FullName, 1, $size, $size, 0x10) -ne [IntPtr]::Zero) "Windows lädt $($file.Name) in $size px"
     }
