@@ -212,6 +212,10 @@ namespace NexusReskin {
                 SendMessageTimeout((IntPtr)0xffff, 0x1a, IntPtr.Zero, area, 2, 1000, out result);
             SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero);
         }
+        public static void AnnounceIcons() {
+            IntPtr result;
+            SendMessageTimeout((IntPtr)0xffff, 0x1a, (IntPtr)0x2a, "WindowMetrics", 2, 2000, out result);
+        }
         public static void AnnounceFonts() {
             IntPtr result;
             SendMessageTimeout((IntPtr)0xffff, 0x1d, IntPtr.Zero, null, 2, 1000, out result);
@@ -562,7 +566,21 @@ function Clear-IconCache {
     }
     for ($i = 0; $i -lt 8 -and -not (Get-Process explorer -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Seconds 1 }
     if (-not (Get-Process explorer -ErrorAction SilentlyContinue)) { Start-Process explorer.exe }
-    Start-Sleep -Seconds 4
+    # Der Mod kommt erst kurz nach dem Start. Was der Explorer bis dahin gelesen hat, verwirft er, wenn sich die Icongröße ändert.
+    if ($Action -eq 'Install') {
+        for ($i = 0; $i -lt 20; $i++) {
+            if (@(Get-Process explorer -ErrorAction SilentlyContinue | ForEach-Object { try { $_.Modules.ModuleName } catch { } } | Where-Object { $_ -like 'icon-resource-redirect_*' }).Count) { break }
+            Start-Sleep -Seconds 1
+        }
+    }
+    Start-Sleep -Seconds 3
+    $metrics = 'HKCU:\Control Panel\Desktop\WindowMetrics'
+    $size = Get-UserValue 'Control Panel\Desktop\WindowMetrics' 'Shell Icon Size'
+    $null = New-ItemProperty $metrics 'Shell Icon Size' -Value '31' -PropertyType String -Force
+    [NexusReskin.Native]::AnnounceIcons()
+    if ($null -eq $size) { Remove-ItemProperty $metrics 'Shell Icon Size' } else { Set-ItemProperty $metrics 'Shell Icon Size' $size }
+    [NexusReskin.Native]::AnnounceIcons()
+    Start-Sleep -Seconds 2
 }
 
 function Install-Glass {

@@ -44,6 +44,8 @@ if ($Existing) {
 # Ein Programm in der Taskleiste, dessen Kennung nur dieser PC kennt.
 $app = Join-Path $env:TEMP 'ui32.exe'
 Copy-Item "$env:SystemRoot\System32\charmap.exe" $app -Force
+$null = New-Item -ItemType Directory "$env:TEMP\en-US" -Force
+Copy-Item "$env:SystemRoot\System32\en-US\charmap.exe.mui" "$env:TEMP\en-US\ui32.exe.mui" -Force
 $running = Start-Process $app -PassThru
 Start-Sleep 5
 $code = Invoke-Reskin '-Action', 'Install', '-Mode', 'Dark', '-Skip', $others
