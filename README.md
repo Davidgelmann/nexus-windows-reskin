@@ -38,7 +38,9 @@ drawn for this project and only picks up the colors and the logo.
 
 ## Install
 
-1. Download the package and extract all of it, for example to `Downloads`.
+1. Download `nexus-windows-reskin.zip` from the
+   [latest release](https://github.com/Davidgelmann/nexus-windows-reskin/releases/latest)
+   and extract all of it, for example to `Downloads`.
 2. Double-click `Install.cmd`. Choose **D** for dark or **L** for light, then **Y** (yes)
    or **N** (no) for the glass look. **C** cancels. If you choose yes, Windows asks for
    administrator rights once.
