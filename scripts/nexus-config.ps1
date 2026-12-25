@@ -4,7 +4,7 @@
 #>
 
 # Part of every signature: raise it when the package changes how settings are applied.
-$KitVersion = '3'
+$KitVersion = '4'
 
 # For each setting: the default, then the allowed choices or the allowed range.
 $Options = [ordered]@{
@@ -29,6 +29,7 @@ $Options = [ordered]@{
     dockIconSize       = 36, @(20, 52)
     dockMagnify        = $true, $null
     dockScale          = 120, @(105, 180)
+    dockTray           = $true, $null
     startMenuGlass     = $true, $null
     notificationsGlass = $true, $null
     explorerGlass      = $true, $null
@@ -62,7 +63,7 @@ $Areas = [ordered]@{
     Terminal   = @{ Title = 'Color schemes for Windows Terminal'; Switch = 'terminal'; Uses = @() }
     Animations = @{ Title = 'Windows animations'; Switch = 'systemAnimations'; Uses = @() }
     Glass      = @{ Title = 'Glass look, app icons and animations with Windhawk'; Switch = 'windhawk'; Uses = 'mode', 'accent', 'explorerIcons', 'appIcons', 'startIcon',
-        'dock', 'dockHeight', 'dockIconSize', 'dockMagnify', 'dockScale', 'startMenuGlass', 'notificationsGlass', 'explorerGlass', 'settingsGlass', 'taskManagerGlass',
+        'dock', 'dockHeight', 'dockIconSize', 'dockMagnify', 'dockScale', 'dockTray', 'startMenuGlass', 'notificationsGlass', 'explorerGlass', 'settingsGlass', 'taskManagerGlass',
         'glassTint', 'glassBlur', 'cornerRadius', 'windowAnimations', 'windowEffect', 'windowDuration', 'closeEffect', 'startAnimation', 'startDuration',
         'folderAnimation', 'folderDuration', 'smoothScroll', 'scrollSpeed' }
 }
@@ -159,6 +160,7 @@ function Test-Mod($Config, [string]$Id) {
         'taskbar-icon-size' { return $Config.dock }
         'icon-resource-redirect' { return $Config.appIcons -or $Config.explorerIcons -ne 'Windows' }
         'taskbar-dock-animation' { return $Config.dockMagnify }
+        'nexus-tray-effects' { return $Config.dock -and $Config.dockTray }
         'smooth-scroll-win32' { return $Config.smoothScroll }
         'file-explorer-content-animation' { return $Config.folderAnimation }
         'windows-animations' { return $Config.windowAnimations -or $Config.closeEffect -ne 'none' }
@@ -214,11 +216,14 @@ function Get-TemplateValues($Config, [string]$Root) {
     $values.WINDOW_OPACITY = ($window / 100).ToString('0.00', [Globalization.CultureInfo]::InvariantCulture)
     $values.BLUR = "$($Config.glassBlur)"
     $values.RADIUS = "$($Config.cornerRadius)"
+    # The glass next to the clock lies inside a 12 px wide border, which takes half its width off the corners.
+    $values.RADIUS_TRAY = if ($Config.cornerRadius) { "$($Config.cornerRadius + 6)" } else { '0' }
     $values.RADIUS_LARGE = "$([int]($Config.cornerRadius * 1.5))"
     $values.DOCK_HEIGHT = "$($Config.dockHeight)"
     $values.DOCK_ICON = "$([Math]::Min($Config.dockIconSize, $Config.dockHeight - 16))"
     $values.DOCK_BUTTON = "$([int]([int]$values.DOCK_ICON * 1.5))"
     $values.DOCK_SCALE = "$($Config.dockScale)"
+    $values.TRAY_SCALE = if ($Config.dockMagnify) { "$($Config.dockScale)" } else { '100' }
     $values.WINDOW_MOTION = "$([int]$Config.windowAnimations)"
     $values.WINDOW_EFFECT = $Config.windowEffect
     $values.WINDOW_TIME = "$($Config.windowDuration)"

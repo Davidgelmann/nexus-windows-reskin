@@ -33,7 +33,7 @@ drawn for this project and only picks up the colors and the logo.
 | App icons | Newly assembled: a tile in the style of the NEXUS logo with symbols from Lucide and Simple Icons |
 | Cursors | Newly drawn |
 | Floating dock and glass | Idea from NEXUS OS, rebuilt and adapted for Windows with Windhawk |
-| Animations of windows, Start menu and lists | Chosen for Windows, using mods by other developers and one extension of our own |
+| Animations of windows, Start menu and lists | Chosen for Windows, using mods by other developers and two extensions of our own |
 | Inter typeface | From the Inter project, also used by NEXUS OS |
 
 ## Install
@@ -66,7 +66,7 @@ off get their previous settings back.
 | --- | --- |
 | Look | Dark or light, accent color, own pictures for wallpaper and lock screen, cursors, font, Windows Terminal |
 | Icons | File Explorer with Windows motifs, with the earlier NEXUS icons or with the original Windows icons, app icons, Start button, desktop icons |
-| Dock | Position, floating dock or normal taskbar, height, icon size, growing icons |
+| Dock | Position, floating dock or normal taskbar, height, icon size, growing icons, the same effects next to the clock |
 | Glass | Tint, blur, rounded corners, and which windows are glass |
 | Motion | Each animation on or off, its speed, effects for opening and closing windows |
 | Setup | Windhawk on or off, apply everything again, log, uninstall |
@@ -107,7 +107,7 @@ too, unless you already had it or use your own mods in it.
 | Dialogs | Font and colors of classic dialogs | Modern dialogs keep Segoe UI |
 | Notifications | Mode and accent color, with the glass look also glass and rounded corners | The layout is fixed |
 | Icons | This PC, user folder, Network, Recycle Bin. With the glass look also folders, drives, common file types, the Explorer sidebar and 73 apps, plus Task View in the taskbar | Title bars, the notification area and apps not listed keep their icons |
-| Animations | Smooth fades, submenus that open faster. With the glass look: dock icons grow under the pointer, folders glide in, lists scroll smoothly, and windows and the Start menu open more calmly | Closing a window looks the same as in Windows, unless you choose an effect in the app. Settings, Store apps and games open as before |
+| Animations | Smooth fades, submenus that open faster. With the glass look: dock icons and the icons next to the clock grow under the pointer, folders glide in, lists scroll smoothly, and windows and the Start menu open more calmly | Closing a window looks the same as in Windows, unless you choose an effect in the app. Settings, Store apps and games open as before |
 | Cursors | All 17 roles, sharp up to 400%, the two animated ones up to 200% | |
 | Windows Terminal | Color schemes "NEXUS Dark" and "NEXUS Light" to choose from, glass background | |
 | Sounds | Not included | NEXUS OS has none |
@@ -143,9 +143,11 @@ installer sets it up for you:
 | Windows 11 Settings Styler | 1.2.1 | mods.windhawk.net |
 | Translucent Task Manager | 1.1 | mods.windhawk.net |
 
-The package adds its own `nexus-start-animation`. This small extension only changes
-the length of the Start menu animations. Its source code is next to the compiled file in
-`windhawk/own`.
+The package adds two small extensions of its own. `nexus-start-animation` only changes
+the length of the Start menu animations. `nexus-tray-effects` lets the icons next to the
+clock grow like the dock icons and draws the same outline around them. If it does not
+recognize a new version of the taskbar, it changes nothing. The source code is next to
+the compiled files in `windhawk/own`.
 
 On first start, Windhawk also downloads symbol files from Microsoft. Until they
 arrive, the dock height and some animations may be missing for a moment.

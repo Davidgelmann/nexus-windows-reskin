@@ -61,7 +61,7 @@ $config.colors = $true; $config.cursors = $false
 Assert ((Invoke-Apply $config) -eq 0 -and (Get-Arrow) -eq $arrow) 'It still knows the original after that, and a moved picture stays'
 $config.windhawk = $true; $config.explorerIcons = 'Folders'; $config.smoothScroll = $false; $config.glassTint = 50
 Assert ((Invoke-Apply $config) -eq 0) 'Turning on Windhawk works'
-Assert (@(Get-ChildItem "$engine\Mods").Count -eq 12 -and -not (Test-Path "$engine\Mods\smooth-scroll-win32")) 'Only the chosen mods are set up'
+Assert (@(Get-ChildItem "$engine\Mods").Count -eq 13 -and -not (Test-Path "$engine\Mods\smooth-scroll-win32")) 'Only the chosen mods are set up'
 Assert ((Get-ModValue 'icon-resource-redirect' 'redirectionResourcePaths[0].redirect') -like '*icons-classic\nexus-icons.dll') 'The earlier icons are used'
 Assert ((Get-Item $icons).GetValue('3') -like '*folder.ico,0' -and -not (Get-Item $icons).GetValue('8')) 'The earlier folder icon applies from the start'
 Assert ("$(Get-ModValue 'windows-11-start-menu-styler' 'styleConstants[0]')" -like '*#7F202E3A*') 'The glass has the chosen tint'

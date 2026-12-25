@@ -47,7 +47,7 @@ Assert (-not @($targets | Where-Object { $_ -like '*nexus-symbole*' }).Count) 'N
 Assert (-not (([IO.File]::ReadAllText("$root\config.json") | ConvertFrom-Json).lockScreen)) 'What was skipped in the German version stays off'
 $left = @(foreach ($name in 'Rueckgaengig.cmd', 'windhawk\vorlagen', 'windhawk\eigene', 'windhawk\1-taskleiste.yaml', 'assets\apps\einstellungen.ico', 'assets\icons\nexus-symbole.dll') { if (Test-Path "$root\$name") { $name } })
 Assert (-not $left.Count) "No files with German names are left ($($left -join ', '))"
-Assert (@(Get-ChildItem "$root\windhawk\*.yaml").Count -eq 13 -and (Test-Path "$root\Uninstall.cmd")) 'The new files are there'
+Assert (@(Get-ChildItem "$root\windhawk\*.yaml").Count -eq 14 -and (Test-Path "$root\Uninstall.cmd")) 'The new files are there'
 
 # The German download still on the PC must be able to undo the new version, too.
 $code = Invoke-Reskin $old '-Action', 'Uninstall'

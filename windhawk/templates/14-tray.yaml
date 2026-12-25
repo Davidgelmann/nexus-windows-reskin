@@ -1,0 +1,4 @@
+maxScale: %TRAY_SCALE%
+effectRadius: 125
+rim: "%RIM%"
+radius: %RADIUS%

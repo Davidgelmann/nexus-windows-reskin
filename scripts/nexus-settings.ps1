@@ -467,6 +467,7 @@ function Show-Page {
             Add-Range 'dockIconSize' 'Icon size' 'At most 16 px less than the height.' ' px' 2 ('windhawk', 'dock')
             Add-Toggle 'dockMagnify' 'Icons grow under the pointer' '' $glass
             Add-Range 'dockScale' 'How much they grow' '' '%' 5 ('windhawk', 'dockMagnify')
+            Add-Toggle 'dockTray' 'Same effects next to the clock' 'The icons for network, sound and clock react like the dock icons.' ('windhawk', 'dock')
         }
         'Glass' {
             Add-Range 'glassTint' 'Tint' 'Low values are more see-through, high ones easier to read.' '%' 1 $glass

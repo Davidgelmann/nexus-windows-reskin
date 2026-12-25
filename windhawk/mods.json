@@ -121,6 +121,15 @@
       "defaults": {},
       "dll": "21712d68e74c66566d241341401c859095fca22f2b7dc82538e05dbd4041889b",
       "source": "82fbbe6640ab3cd20cdcdf136cfbace98aaa33ad9ee0161ad39638310d399763"
+    },
+    {
+      "id": "nexus-tray-effects",
+      "version": "1.0",
+      "include": "explorer.exe",
+      "settings": "14-tray.yaml",
+      "defaults": {},
+      "dll": "4300f134d2ddaed8f41543aeb8daec939bf91519b397093a61a9143e4e3adfc8",
+      "source": "487137ee3dd3aa6ab9a7f8c3a4ad925a0d456e7acc453ff41224de2643c72dad"
     }
   ]
 }

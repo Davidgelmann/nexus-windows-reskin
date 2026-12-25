@@ -26,7 +26,7 @@ controlStyles:
       - BorderThickness=1
   - target: StackPanel#SystemTrayFrameGrid, Grid#SystemTrayFrameGrid
     styles:
-      - CornerRadius=%RADIUS%
+      - CornerRadius=%RADIUS_TRAY%
       - Margin=-4,-9,-4,-7
   - target: Grid#IconPanel@RunningIndicatorStates > Rectangle#RunningIndicator, Taskbar.TaskListLabeledButtonPanel@RunningIndicatorStates > Rectangle#RunningIndicator
     styles:
@@ -59,6 +59,11 @@ controlStyles:
   - target: Taskbar.TaskListLabeledButtonPanel > Border#BackgroundElement
     styles:
       - CornerRadius=12
+      - BackgroundTransition:=<BrushTransition Duration="0:0:0.2" />
+  - target: SystemTray.OmniButton > Grid > Border#BackgroundBorder, SystemTray.IconView > Grid > Border#BackgroundBorder, SystemTray.NotifyIconView > Grid > Border#BackgroundBorder, SystemTray.ChevronIconView > Grid > Border#BackgroundBorder
+    styles:
+      - CornerRadius=12
+      - Margin=3,6
       - BackgroundTransition:=<BrushTransition Duration="0:0:0.2" />
   - target: MenuFlyoutPresenter > Border
     styles:

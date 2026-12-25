@@ -62,12 +62,37 @@ Assert ([IO.File]::ReadAllText("$env:LOCALAPPDATA\NexusReskin\windhawk\1-taskbar
 Stop-Process -Id $running.Id -Force -ErrorAction SilentlyContinue
 Assert ($code -eq 0) "Installation reports success (code $code)"
 Assert ((Get-Service Windhawk).Status -eq 'Running') 'Windhawk is running'
-Assert (@(Get-ChildItem "$engine\Mods").Count -eq 13) 'Thirteen mods are set up'
+Assert (@(Get-ChildItem "$engine\Mods").Count -eq 14) 'Fourteen mods are set up'
 Assert ((Get-ItemProperty $icons).'3' -like '*NexusReskin\icons\folder.ico,0' -and (Test-Path "$env:ProgramData\NexusReskin\icons\folder.ico")) 'New folder icons apply as soon as Explorer starts'
 Assert ((Get-ItemProperty "$engine\Mods\$own\Settings").TaskbarHeight -eq 64) 'The dock height is set'
 Assert (Test-Loaded 'StartMenuExperienceHost' 'nexus-start-animation_*.dll') 'The Start menu has loaded our own animation'
 Assert (Test-Loaded 'explorer' 'windows-11-taskbar-styler_*.dll') 'Explorer has loaded the taskbar mod'
-foreach ($mod in 'icon-resource-redirect', 'taskbar-dock-animation', 'smooth-scroll-win32', 'file-explorer-content-animation', 'windows-animations', 'windows-11-file-explorer-styler') { Assert (Test-Loaded 'explorer' "${mod}_*.dll") "Explorer has loaded $mod" }
+foreach ($mod in 'icon-resource-redirect', 'taskbar-dock-animation', 'nexus-tray-effects', 'smooth-scroll-win32', 'file-explorer-content-animation', 'windows-animations', 'windows-11-file-explorer-styler') { Assert (Test-Loaded 'explorer' "${mod}_*.dll") "Explorer has loaded $mod" }
+# The icons next to the clock grow under the pointer and return to their size.
+Add-Type -AssemblyName System.Windows.Forms, UIAutomationClient, UIAutomationTypes
+Add-Type -Namespace Test -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, IntPtr extra);'
+function Move-Pointer([int]$X, [int]$Y) {
+    [Windows.Forms.Cursor]::Position = New-Object Drawing.Point $X, $Y
+    [Test.Mouse]::mouse_event(1, 1, 0, 0, [IntPtr]::Zero)
+    Start-Sleep 1
+}
+function Get-TrayIcon {
+    $element = [Windows.Automation.AutomationElement]
+    $bar = $element::RootElement.FindFirst('Children', (New-Object Windows.Automation.PropertyCondition $element::ClassNameProperty, 'Shell_TrayWnd'))
+    $bar.FindFirst('Descendants', (New-Object Windows.Automation.PropertyCondition $element::ClassNameProperty, 'SystemTray.NormalButton')).Current.BoundingRectangle
+}
+Move-Pointer 300 300
+$rest = Get-TrayIcon
+for ($i = 0; $i -lt 15; $i++) {
+    # The mod looks for taskbars every two seconds.
+    Move-Pointer ($rest.X + $rest.Width / 2) ($rest.Y + $rest.Height / 2)
+    $grown = Get-TrayIcon
+    if ($grown.Width -gt $rest.Width) { break }
+}
+Assert ($grown.Width -gt $rest.Width + 3) "The icons next to the clock grow under the pointer ($($rest.Width) to $($grown.Width))"
+Move-Pointer 300 300
+Assert ((Get-TrayIcon) -eq $rest) 'They return to their size'
+
 if (-not $Existing) {
     Assert ((Get-ItemProperty "$engine\Settings").Exclude -eq '*') 'Windhawk is limited to the Windows interface'
     $game = Start-Process charmap -PassThru
@@ -79,7 +104,7 @@ if (-not $Existing) {
     Stop-Process -Id $game.Id
 }
 
-Assert ([IO.File]::ReadAllText("$env:LOCALAPPDATA\NexusReskin\backup\installation.log") -match 'loaded all 8 mods') 'The log lists the loaded mods'
+Assert ([IO.File]::ReadAllText("$env:LOCALAPPDATA\NexusReskin\backup\installation.log") -match 'loaded all 9 mods') 'The log lists the loaded mods'
 
 if (-not $Existing) {
     # Simulate a crash loop: Explorer is stopped again and again during setup.
