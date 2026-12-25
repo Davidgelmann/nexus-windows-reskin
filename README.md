@@ -33,7 +33,7 @@ drawn for this project and only picks up the colors and the logo.
 | App icons | Newly assembled: a tile in the style of the NEXUS logo with symbols from Lucide and Simple Icons |
 | Cursors | Newly drawn |
 | Floating dock and glass | Idea from NEXUS OS, rebuilt and adapted for Windows with Windhawk |
-| Animations of windows, Start menu and lists | Chosen for Windows, using mods by other developers and two extensions of our own |
+| Animations of windows, Start menu and lists | Chosen for Windows, using mods by other developers and three extensions of our own |
 | Inter typeface | From the Inter project, also used by NEXUS OS |
 
 ## Install
@@ -143,10 +143,12 @@ installer sets it up for you:
 | Windows 11 Settings Styler | 1.2.1 | mods.windhawk.net |
 | Translucent Task Manager | 1.1 | mods.windhawk.net |
 
-The package adds two small extensions of its own. `nexus-start-animation` only changes
+The package adds three small extensions of its own. `nexus-start-animation` only changes
 the length of the Start menu animations. `nexus-tray-effects` lets the icons next to the
 clock grow like the dock icons and draws the same outline around them. If it does not
-recognize a new version of the taskbar, it changes nothing. The source code is next to
+recognize a new version of the taskbar, it changes nothing. `nexus-start-guard` checks
+whether the Start menu got its style. After a start of Windows it sometimes does not, and
+then the closed Start menu is loaded again, at most four times. The source code is next to
 the compiled files in `windhawk/own`.
 
 On first start, Windhawk also downloads symbol files from Microsoft. Until they

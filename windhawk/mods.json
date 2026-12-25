@@ -130,6 +130,15 @@
       "defaults": {},
       "dll": "4300f134d2ddaed8f41543aeb8daec939bf91519b397093a61a9143e4e3adfc8",
       "source": "487137ee3dd3aa6ab9a7f8c3a4ad925a0d456e7acc453ff41224de2643c72dad"
+    },
+    {
+      "id": "nexus-start-guard",
+      "version": "1.0",
+      "include": "StartMenuExperienceHost.exe",
+      "settings": "",
+      "defaults": {},
+      "dll": "3cb5c7fbf56de88197f34e37ea16868ce8ce1d9074ba053b509290e070a39e05",
+      "source": "f530387ffae2ea0b1f21e07ef2c81353681c5c0c5863f3a21fcba2c3fe9c56d8"
     }
   ]
 }

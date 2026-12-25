@@ -4,7 +4,7 @@
 #>
 
 # Part of every signature: raise it when the package changes how settings are applied.
-$KitVersion = '4'
+$KitVersion = '5'
 
 # For each setting: the default, then the allowed choices or the allowed range.
 $Options = [ordered]@{
@@ -167,6 +167,7 @@ function Test-Mod($Config, [string]$Id) {
         'windows-11-file-explorer-styler' { return $Config.explorerGlass }
         'windows-11-settings-styler' { return $Config.settingsGlass }
         'translucent-taskmgr' { return $Config.taskManagerGlass }
+        'nexus-start-guard' { return $Config.startMenuGlass }
         'nexus-start-animation' { return $Config.startAnimation }
     }
     return $true

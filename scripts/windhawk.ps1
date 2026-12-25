@@ -4,7 +4,7 @@
 .DESCRIPTION
     Started by nexus-reskin.ps1 with administrator rights. It only downloads the files
     listed in windhawk\mods.json: Windhawk from GitHub and twelve mods from
-    mods.windhawk.net. One mod of our own is included in windhawk\own. If a checksum
+    mods.windhawk.net. Three mods of our own are included in windhawk\own. If a checksum
     (SHA-256) does not match, the script stops.
 
     If this script installs Windhawk, Windhawk may only load into the programs listed
@@ -175,7 +175,7 @@ function Install-Mod($Mod, [string]$Temp) {
     }
     $settings = [ordered]@{}
     foreach ($property in $Mod.defaults.PSObject.Properties) { $settings[$property.Name] = $property.Value }
-    $own = Read-Template (Join-Path $Root "windhawk\$($Mod.settings)")
+    $own = if ($Mod.settings) { Read-Template (Join-Path $Root "windhawk\$($Mod.settings)") } else { @{} }
     foreach ($name in $own.Keys) { $settings[$name] = $own[$name] }
 
     if (-not $known.Count) {

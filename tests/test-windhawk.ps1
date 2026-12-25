@@ -62,12 +62,26 @@ Assert ([IO.File]::ReadAllText("$env:LOCALAPPDATA\NexusReskin\windhawk\1-taskbar
 Stop-Process -Id $running.Id -Force -ErrorAction SilentlyContinue
 Assert ($code -eq 0) "Installation reports success (code $code)"
 Assert ((Get-Service Windhawk).Status -eq 'Running') 'Windhawk is running'
-Assert (@(Get-ChildItem "$engine\Mods").Count -eq 14) 'Fourteen mods are set up'
+Assert (@(Get-ChildItem "$engine\Mods").Count -eq 15) 'Fifteen mods are set up'
 Assert ((Get-ItemProperty $icons).'3' -like '*NexusReskin\icons\folder.ico,0' -and (Test-Path "$env:ProgramData\NexusReskin\icons\folder.ico")) 'New folder icons apply as soon as Explorer starts'
 Assert ((Get-ItemProperty "$engine\Mods\$own\Settings").TaskbarHeight -eq 64) 'The dock height is set'
 Assert (Test-Loaded 'StartMenuExperienceHost' 'nexus-start-animation_*.dll') 'The Start menu has loaded our own animation'
+Assert (Test-Loaded 'StartMenuExperienceHost' 'nexus-start-guard_*.dll') 'The Start menu is checked for its style'
 Assert (Test-Loaded 'explorer' 'windows-11-taskbar-styler_*.dll') 'Explorer has loaded the taskbar mod'
 foreach ($mod in 'icon-resource-redirect', 'taskbar-dock-animation', 'nexus-tray-effects', 'smooth-scroll-win32', 'file-explorer-content-animation', 'windows-animations', 'windows-11-file-explorer-styler') { Assert (Test-Loaded 'explorer' "${mod}_*.dll") "Explorer has loaded $mod" }
+# A Start menu without its style is loaded again.
+Set-ItemProperty "$engine\Mods\windows-11-start-menu-styler" Disabled 1
+Stop-Process -Name StartMenuExperienceHost -Force
+$plain = $null; $reloaded = $false
+for ($i = 0; $i -lt 60 -and -not $reloaded; $i++) {
+    Start-Sleep 1
+    $process = Get-Process StartMenuExperienceHost -ErrorAction SilentlyContinue
+    if (-not $process) { continue }
+    if ($null -eq $plain) { $plain = $process.Id } else { $reloaded = $process.Id -ne $plain }
+}
+Set-ItemProperty "$engine\Mods\windows-11-start-menu-styler" Disabled 0
+Assert $reloaded "The Start menu is loaded again when its style is missing (after $i seconds)"
+
 # The icons next to the clock grow under the pointer and return to their size.
 Add-Type -AssemblyName System.Windows.Forms, UIAutomationClient, UIAutomationTypes
 Add-Type -Namespace Test -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint flags, int x, int y, uint data, IntPtr extra);'
