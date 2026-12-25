@@ -7,6 +7,7 @@ controlStyles:
 # if startMenuGlass
   - target: Border#AcrylicBorder, Border#AppBorder, Border#AccentAppBorder
     styles:
+      - Tag=nexus
       - Background:=$NexusGlass
       - BorderBrush:=$NexusRim
       - BorderThickness=1
